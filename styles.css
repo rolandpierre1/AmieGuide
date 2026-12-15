@@ -514,3 +514,8 @@ select {
 .sheet .row{flex-wrap:wrap}
 .sheet .row .primary{flex:1 1 100%;order:-1}
 .sheet .row .ghost{flex:1 1 auto}
+
+.pw{position:relative}
+.pw input{padding-right:46px!important;width:100%}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none!important;border:0!important;padding:6px!important;cursor:pointer;color:inherit;opacity:.7;line-height:0;border-radius:8px}
+.eye:hover,.eye[aria-pressed="true"]{opacity:1}

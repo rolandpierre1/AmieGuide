@@ -32,6 +32,10 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
 .pill.off{color:var(--muted)}
 .msg{margin:10px 0;font-size:.92rem}
 .msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+.pw{position:relative}
+.pw input{padding-right:46px!important;width:100%}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none!important;border:0!important;padding:6px!important;cursor:pointer;color:inherit;opacity:.7;line-height:0;border-radius:8px}
+.eye:hover,.eye[aria-pressed="true"]{opacity:1}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -45,7 +49,7 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
     <p id="gateMsg"></p>
     <form id="loginForm" hidden style="max-width:360px">
       <label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="email" required />
-      <label for="lPass">Mot de passe</label><input id="lPass" type="password" autocomplete="current-password" required />
+      <label for="lPass">Mot de passe</label><div class="pw"><input id="lPass" type="password" autocomplete="current-password" required /><button type="button" class="eye" id="lEye" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18" style="display:none"/></svg></button></div>
       <p class="msg err" id="lErr" hidden></p>
       <p><button class="primary" type="submit" id="lGo">Me connecter</button></p>
     </form>
@@ -216,6 +220,18 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
     }
     $("gate").hidden = true; $("panel").hidden = false; render();
   }
+function wireEye(btnId, inputId) {
+    var b = document.getElementById(btnId), i = document.getElementById(inputId);
+    if (!b || !i) return;
+    b.addEventListener("click", function () {
+      var show = i.type === "password";
+      i.type = show ? "text" : "password";
+      b.setAttribute("aria-pressed", show ? "true" : "false");
+      b.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe");
+      b.querySelector(".slash").style.display = show ? "" : "none";
+    });
+  }
+  wireEye("lEye", "lPass");
   $("loginForm").addEventListener("submit", async function (e) {
     e.preventDefault(); $("lGo").disabled = true; $("lErr").hidden = true;
     try {

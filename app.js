@@ -731,6 +731,18 @@
     if (!profile) openWelcome();
   }
 
+function wireEye(btnId, inputId) {
+    var b = $(btnId), i = $(inputId);
+    if (!b || !i) return;
+    b.addEventListener("click", function () {
+      var show = i.type === "password";
+      i.type = show ? "text" : "password";
+      b.setAttribute("aria-pressed", show ? "true" : "false");
+      b.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe");
+      b.querySelector(".slash").style.display = show ? "" : "none";
+    });
+  }
+  wireEye("aEye", "aPass");
   $("auth").addEventListener("cancel", (e) => e.preventDefault()); // la connexion est obligatoire
   $("aSwitch").addEventListener("click", () => openAuth(authMode === "signup" ? "login" : "signup"));
   $("aForgot").addEventListener("click", async () => {
