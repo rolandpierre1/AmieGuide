@@ -510,3 +510,7 @@ select {
 .adminlink{display:block;margin-top:12px;color:#c4b5fd;font-size:.9rem}
 .adminlink[hidden]{display:none}
 [hidden]{display:none!important}
+
+.sheet .row{flex-wrap:wrap}
+.sheet .row .primary{flex:1 1 100%;order:-1}
+.sheet .row .ghost{flex:1 1 auto}

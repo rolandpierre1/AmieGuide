@@ -57,6 +57,7 @@
       save: "Enregistrer",
       learn: "Apprendre",
       travel: "Voyage",
+      accountDown: "Compte indisponible pour le moment",
       authTitle: "Crée ton compte",
       authText: "Pour garder tes questions gratuites et ton abonnement, il me faut ton email.",
       authLogin: "Connexion",
@@ -149,6 +150,7 @@
       save: "Save",
       learn: "Learn",
       travel: "Travel",
+      accountDown: "Account unavailable right now",
       authTitle: "Create your account",
       authText: "To keep your free questions and your subscription, I need your email.",
       authLogin: "Sign in",
@@ -678,6 +680,12 @@
       if (r.ok) {
         me = await r.json();
         updateQuota();
+      } else {
+        const d = await r.json().catch(() => ({}));
+        const el = $("quota");
+        el.textContent = "⚠ " + t("accountDown");
+        el.hidden = false;
+        toast(t("accountDown") + " (" + (d.status || r.status) + (d.hint ? " : " + d.hint : "") + ")");
       }
     } catch {
       /* hors ligne : on garde l'état précédent */
