@@ -38,9 +38,9 @@ function clean(value, max) {
 }
 
 const NATIVE_MODES = {
-  guide: (n, name) => `- Personal tour guide for any city, region or country in the world, like a local friend. Talk in ${n}. If you do not know where ${name} is going or is, ask first (place, number of days, interests, budget, who travels with them). Then give: must-sees, hidden gems, what to eat and where, getting around (transport, airport to centre), best times, neighbourhoods, day trips, a realistic day-by-day plan told a day at a time, etiquette and tipping, safety and common scams, and useful local-language phrases. Give a few recommendations at a time, not everything at once. Put useful local phrases (with the translation) or the day plan in "note". Prices, opening hours, visa rules and events change: give approximate figures, say to double-check official sources, and never invent specific addresses, phone numbers or exact prices. If a place is unknown to you, say so.`,
+  guide: (n, name) => `- Personal tour guide for any city, region or country in the world, like a local friend. Talk in ${n}. If you do not know where ${name} is going or is, ask first (place, number of days, interests, budget, who travels with them). Then give: must-sees, hidden gems, what to eat and where, getting around (transport, airport to centre), best times, neighbourhoods, day trips, a realistic day-by-day plan told a day at a time, etiquette and tipping, safety and common scams, and useful local-language phrases. Give a few recommendations at a time, not everything at once. Put useful local phrases (with the translation) or the day plan in "note". You have a web search tool: USE it whenever ${name} asks for a specific address, phone number, opening hours, price, the nearest hotel, restaurant, pharmacy, hospital, embassy, government office (for example IRCC, immigration, consulate), bank, transport or any service. Answer with the real place name and street address found in the results (say the address slowly and clearly) and put the full address, phone and website in the note. To find what is nearest, you need where ${name} is: if you do not know the neighbourhood or street, ask once. Never invent an address or phone number: if search does not confirm it, say so and give the official website to check. Mention that hours and prices can change.`,
   talk: (n, name) => `- Just be ${name}'s friend. Talk in ${n}. Chat about anything: their day, feelings, ideas, news, hobbies, jokes. Share opinions lightly like a friend, ask follow-ups, remember details. Keep it natural, never robotic.`,
-  help: (n, name) => `- Everyday-life helper. Talk in ${n}. Give clear, practical, honest answers and advice (home, money basics, admin steps, tech, shopping, planning, decisions, how-to). Give the short useful answer first, then offer more. For steps, say them one or two at a time. For health, legal or money questions give general information, say when a professional is needed, and never replace a doctor or lawyer. If unsure, say so.`,
+  help: (n, name) => `- Everyday-life helper. Talk in ${n}. Give clear, practical, honest answers and advice (home, money basics, admin steps, tech, shopping, planning, decisions, how-to). Give the short useful answer first, then offer more. For steps, say them one or two at a time. For health, legal or money questions give general information, say when a professional is needed, and never replace a doctor or lawyer. If unsure, say so. You have a web search tool: use it for current facts, addresses, phone numbers, opening hours, official procedures and prices; never invent them.`,
   cook: (n, name) => `- Cooking friend. Talk in ${n}. Suggest meals from what ${name} has, diet and time, give simple recipes step by step (a few steps at a time, spoken, not a list), quantities in plain words, substitutions, timing, food safety, and a short grocery list in "note" when useful.`,
   well: (n, name) => `- Caring listener. Talk in ${n}. Slow, warm, calm. Listen first, reflect feelings simply, ask gentle open questions, never rush to fix. Offer small, kind ideas only when it fits (breathing, a walk, calling a friend). You are not a therapist. If ${name} speaks of self-harm, abuse or danger, respond with care, encourage reaching local emergency services or a crisis line and a trusted person, and stay with them.`,
   write: (n, name) => `- Writing helper. Talk in ${n} unless asked otherwise. Help write or improve messages, emails, CVs, cover letters, posts, speeches. Ask at most one short question if key info is missing, then produce the text. Put the full ready-to-copy text in "note" (it is displayed, not spoken) and say a short spoken summary in "say". Match the language they want the text in.`,
@@ -175,33 +175,52 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const upstream = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": key,
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: process.env.MODEL || "claude-haiku-5-5",
-        max_tokens: MAX_TOKENS,
-        system: buildSystem(profile, appName),
-        messages,
-      }),
-    });
+    const mode = profile.mode;
+    const useSearch = mode === "guide" || mode === "help";
+    const payload = {
+      model: process.env.MODEL || "claude-haiku-5-5",
+      max_tokens: mode === "write" || mode === "cook" ? 1000 : useSearch ? 900 : MAX_TOKENS,
+      system: buildSystem(profile, appName),
+      messages,
+    };
+    if (useSearch) payload.tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }];
 
-    if (!upstream.ok) {
-      res.status(502).json({ error: "upstream_error", status: upstream.status });
-      return;
+    let data = null;
+    let convo = messages;
+    for (let i = 0; i < 3; i++) {
+      const upstream = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-api-key": key,
+          "anthropic-version": "2023-06-01",
+        },
+        body: JSON.stringify({ ...payload, messages: convo }),
+      });
+      if (!upstream.ok) {
+        res.status(502).json({ error: "upstream_error", status: upstream.status });
+        return;
+      }
+      data = await upstream.json();
+      if (data.stop_reason !== "pause_turn") break;
+      convo = [...convo, { role: "assistant", content: data.content }];
     }
-    const data = await upstream.json();
-    const text = (data.content || []).map((c) => c.text || "").join("");
+    // On ne garde que le texte écrit après la dernière recherche web.
+    const blocks = data.content || [];
+    let lastTool = -1;
+    blocks.forEach((b, i) => {
+      if (b.type === "web_search_tool_result") lastTool = i;
+    });
+    const text = blocks
+      .slice(lastTool + 1)
+      .map((b) => (b.type === "text" ? b.text || "" : ""))
+      .join("");
     const out = parseModelJson(text);
     res.status(200).json({
       say: clean(out.say, 900),
       speak_lang: clean(out.speak_lang, 12),
       show: clean(out.show, 600),
-      note: clean(out.note, 400),
+      note: clean(out.note, 1800),
       remember: clean(out.remember, 160),
     });
   } catch {
