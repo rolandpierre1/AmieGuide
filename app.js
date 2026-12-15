@@ -682,11 +682,13 @@
         updateQuota();
       } else {
         const d = await r.json().catch(() => ({}));
+        // Les clients ne voient jamais d'erreur technique ; elle s'affiche seulement avec ?debug=1.
         const el = $("quota");
-        el.textContent = "⚠ " + t("accountDown") + " (" + (d.status || r.status) + (d.hint ? " : " + d.hint : "") + ")";
-        el.style.whiteSpace = "normal";
-        el.style.textAlign = "left";
-        el.hidden = false;
+        if (new URLSearchParams(location.search).get("debug") === "1") {
+          el.textContent = "debug " + (d.status || r.status) + (d.hint ? " : " + d.hint : "");
+          el.style.whiteSpace = "normal";
+          el.hidden = false;
+        } else el.hidden = true;
       }
     } catch {
       /* hors ligne : on garde l'état précédent */

@@ -74,3 +74,10 @@ as $$
   update public.usage set free_used = greatest(free_used - 1, 0) where user_id = p_user;
 $$;
 revoke execute on function public.refund_free(uuid) from public, anon, authenticated;
+
+-- Droits du serveur (clé secrète) : nécessaires sur les nouveaux projets Supabase.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
