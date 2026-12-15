@@ -270,6 +270,7 @@ select {
   color: var(--muted);
 }
 .msg .note {
+  white-space: pre-wrap;
   margin-top: 8px;
   padding: 8px 10px;
   border-radius: 12px;
@@ -491,3 +492,10 @@ select {
     height: 128px;
   }
 }
+
+.modes{display:grid;gap:8px;margin-top:12px}
+.mode-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:inherit;font:inherit;cursor:pointer}
+.mode-opt.on{border-color:#a78bfa;background:rgba(167,139,250,.18)}
+.mode-opt .mi{font-size:24px;width:32px;text-align:center}
+.mode-opt b{display:block;font-weight:600}
+.mode-opt small{display:block;opacity:.7;font-size:.85em;margin-top:2px}

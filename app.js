@@ -42,7 +42,7 @@
     fr: {
       welcomeTitle: "Salut, moi c'est {app}",
       welcomeText:
-        "Je suis ton amie : je t'aide en voyage, je t'apprends les langues, et on discute pour de vrai. Dis-moi deux ou trois choses sur toi.",
+        "Je suis ton amie : je t'aide au quotidien, en voyage, pour apprendre, cuisiner, écrire, ou juste discuter. Dis-moi deux ou trois choses sur toi.",
       name: "Ton prénom",
       native: "Ta langue",
       target: "Langue à parler ou apprendre",
@@ -57,6 +57,17 @@
       save: "Enregistrer",
       learn: "Apprendre",
       travel: "Voyage",
+      modesTitle: "De quoi as-tu besoin ?",
+      modes: {
+        talk: ["💬", "Discuter", "Juste parler, comme entre amis"],
+        help: ["🛠", "Aide au quotidien", "Questions, conseils, démarches, idées"],
+        cook: ["🍳", "Cuisine", "Recettes, courses, repas du jour"],
+        well: ["💜", "Écoute et bien-être", "Je t'écoute quand ça ne va pas fort"],
+        write: ["✍️", "Écrire", "Messages, emails, CV, textes à relire"],
+        study: ["📚", "Études et devoirs", "Expliquer, réviser, s'entraîner"],
+        learn: ["🎓", "Apprendre une langue", "Conversation et corrections douces"],
+        travel: ["🧳", "Voyage et traduction", "Je traduis pour toi en direct"],
+      },
       other: "L'autre personne parle",
       placeholder: "Ou écris-moi ici…",
       idle: "Touche le cercle pour me parler",
@@ -80,7 +91,7 @@
     en: {
       welcomeTitle: "Hi, I'm {app}",
       welcomeText:
-        "I'm your friend: I help you when you travel, I teach you languages, and we really talk. Tell me a little about you.",
+        "I'm your friend: I help with everyday life, travel, languages, cooking, writing, or just a chat. Tell me a little about you.",
       name: "Your first name",
       native: "Your language",
       target: "Language to speak or learn",
@@ -95,6 +106,17 @@
       save: "Save",
       learn: "Learn",
       travel: "Travel",
+      modesTitle: "What do you need?",
+      modes: {
+        talk: ["💬", "Chat", "Just talk, like friends"],
+        help: ["🛠", "Everyday help", "Questions, advice, paperwork, ideas"],
+        cook: ["🍳", "Cooking", "Recipes, groceries, what to eat"],
+        well: ["💜", "Support", "I listen when things are hard"],
+        write: ["✍️", "Writing", "Messages, emails, CV, proofreading"],
+        study: ["📚", "Study and homework", "Explain, revise, practise"],
+        learn: ["🎓", "Learn a language", "Conversation and gentle corrections"],
+        travel: ["🧳", "Travel and translate", "I translate live for you"],
+      },
       other: "The other person speaks",
       placeholder: "Or type here…",
       idle: "Tap the circle to talk to me",
@@ -247,7 +269,8 @@
   function refreshChrome() {
     $("appName").textContent = CFG.name;
     document.title = CFG.name;
-    $("modeBtn").textContent = profile && profile.mode === "travel" ? "🧳 " + t("travel") : "🎓 " + t("learn");
+    const cur = TEXT[uiLang].modes[(profile && profile.mode) || "talk"] || TEXT[uiLang].modes.talk;
+    $("modeBtn").textContent = cur[0] + " " + cur[1];
     const other = $("otherBtn");
     other.textContent = "🗣 " + t("other");
     other.hidden = !(profile && profile.mode === "travel");
@@ -524,7 +547,7 @@
     if (id !== turnSeq) return;
 
     setState("idle");
-    if (settings.continuous && profile.mode === "learn" && SR) startListening("me");
+    if (settings.continuous && profile.mode !== "travel" && SR) startListening("me");
   }
 
   async function startListening(speaker) {
@@ -538,7 +561,8 @@
     const target = profile.target;
     let lang;
     if (profile.mode === "travel") lang = speaker === "other" ? target : native;
-    else lang = micOnTarget ? target : native;
+    else if (profile.mode === "learn") lang = micOnTarget ? target : native;
+    else lang = native;
 
     setState("listening", speaker);
     const result = await listen(lang);
@@ -559,7 +583,7 @@
       setState("idle");
       quietCount++;
       if (quietCount >= 2) toast(t("standby"));
-      else if (settings.continuous && profile.mode === "learn") startListening(speaker);
+      else if (settings.continuous && profile.mode !== "travel") startListening(speaker);
       return;
     }
     quietCount = 0;
@@ -621,7 +645,7 @@
       native: $("fNative").value,
       target: $("fTarget").value,
       level: $("fLevel").value,
-      mode: "learn",
+      mode: "talk",
     };
     micOnTarget = ["B1", "B2", "C1"].includes(profile.level);
     save();
@@ -693,13 +717,32 @@
   $("settingsBtn").addEventListener("click", () => profile && openSettings());
   $("modeBtn").addEventListener("click", () => {
     if (!profile) return;
-    cancelAll();
-    profile.mode = profile.mode === "travel" ? "learn" : "travel";
-    save();
-    refreshChrome();
-    setState("idle");
+    $("mTitle").textContent = t("modesTitle");
+    const list = $("modeList");
+    list.textContent = "";
+    for (const id of Object.keys(TEXT[uiLang].modes)) {
+      const [icon, name, desc] = TEXT[uiLang].modes[id];
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "mode-opt" + (profile.mode === id ? " on" : "");
+      b.innerHTML = '<span class="mi"></span><span><b></b><small></small></span>';
+      b.querySelector(".mi").textContent = icon;
+      b.querySelector("b").textContent = name;
+      b.querySelector("small").textContent = desc;
+      b.addEventListener("click", () => {
+        $("modes").close();
+        if (profile.mode === id) return;
+        cancelAll();
+        profile.mode = id;
+        save();
+        refreshChrome();
+        setState("idle");
+      });
+      list.appendChild(b);
+    }
+    $("modes").showModal();
   });
-  $("micLangBtn").addEventListener("click", () => {
+$("micLangBtn").addEventListener("click", () => {
     if (!profile) return;
     micOnTarget = !micOnTarget;
     refreshChrome();

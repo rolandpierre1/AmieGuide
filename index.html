@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Amie</title>
-    <meta name="description" content="Une amie qui parle avec toi : elle t'aide en voyage et t'apprend les langues." />
+    <meta name="description" content="Une amie qui parle avec toi : elle t'aide au quotidien, en voyage, pour apprendre, cuisiner, écrire, ou juste discuter." />
     <meta name="theme-color" content="#0e0b1f" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
@@ -85,6 +85,11 @@
           <button class="primary" type="submit" id="sSave"></button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="modes" class="sheet" aria-label="Modes">
+      <h2 id="mTitle"></h2>
+      <div class="modes" id="modeList"></div>
     </dialog>
 
     <div class="toast" id="toast" role="status" hidden></div>
