@@ -58,6 +58,10 @@
       learn: "Apprendre",
       travel: "Voyage",
       modesTitle: "De quoi as-tu besoin ?",
+      locOff: "📍 Activer ma position",
+      locOn: "📍 Position activée",
+      locFail: "Je n'ai pas pu avoir ta position. Autorise-la dans les réglages du navigateur, ou dis-moi où tu es.",
+      route: "🧭 Ouvrir l'itinéraire dans Maps",
       modes: {
         talk: ["💬", "Discuter", "Juste parler, comme entre amis"],
         guide: ["🗺", "Guide touristique", "Toutes les villes et tous les pays du monde"],
@@ -108,6 +112,10 @@
       learn: "Learn",
       travel: "Travel",
       modesTitle: "What do you need?",
+      locOff: "📍 Share my location",
+      locOn: "📍 Location on",
+      locFail: "I could not get your location. Allow it in the browser settings, or tell me where you are.",
+      route: "🧭 Open route in Maps",
       modes: {
         talk: ["💬", "Chat", "Just talk, like friends"],
         guide: ["🗺", "Tour guide", "Any city, any country in the world"],
@@ -189,6 +197,7 @@
   const app = $("app");
   let state = "idle";
   let who = "me";
+  let pos = null; // position GPS (seulement si la personne l'active)
   let micOnTarget = false; // en mode « apprendre », on parle dans la langue cible ?
 
   function setState(next, whoNow) {
@@ -246,6 +255,17 @@
       note.textContent = item.note;
       el.appendChild(note);
     }
+    if (item.map && item.map.to) {
+      const a = document.createElement("a");
+      a.className = "replay route";
+      a.target = "_blank";
+      a.rel = "noopener";
+      const q = new URLSearchParams({ api: "1", destination: item.map.to, travelmode: item.map.mode || "walking" });
+      if (item.map.from) q.set("origin", item.map.from);
+      a.href = "https://www.google.com/maps/dir/?" + q.toString();
+      a.textContent = t("route");
+      el.appendChild(a);
+    }
     if (item.cls === "her" && "speechSynthesis" in window) {
       const again = document.createElement("button");
       again.type = "button";
@@ -279,6 +299,9 @@
     $("typeInput").placeholder = t("placeholder");
     const micBtn = $("micLangBtn");
     micBtn.hidden = !(profile && profile.mode === "learn");
+    const loc = $("locBtn");
+    loc.hidden = !(profile && ["guide", "help", "travel"].includes(profile.mode)) || !navigator.geolocation;
+    loc.textContent = pos ? t("locOn") : t("locOff");
     if (profile) micBtn.textContent = "🎙 " + langByCode(micOnTarget ? profile.target : profile.native).name;
     if (state === "idle") setState("idle");
   }
@@ -463,6 +486,7 @@
         level: profile.level,
         mode: profile.mode,
         memory,
+        position: pos,
       },
       messages: history.slice(-14),
     };
@@ -542,7 +566,7 @@
     if (res.remember) addMemory(res.remember);
 
     const lang = normLang(res.speak_lang);
-    addMsg("her", res.say, { sub: res.show || "", note: res.note || "", lang });
+    addMsg("her", res.say, { sub: res.show || "", note: res.note || "", lang, map: res.map || null });
 
     setState("speaking");
     await speak(res.say, lang);

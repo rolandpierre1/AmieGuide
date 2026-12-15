@@ -38,7 +38,7 @@ function clean(value, max) {
 }
 
 const NATIVE_MODES = {
-  guide: (n, name) => `- Personal tour guide for any city, region or country in the world, like a local friend. Talk in ${n}. If you do not know where ${name} is going or is, ask first (place, number of days, interests, budget, who travels with them). Then give: must-sees, hidden gems, what to eat and where, getting around (transport, airport to centre), best times, neighbourhoods, day trips, a realistic day-by-day plan told a day at a time, etiquette and tipping, safety and common scams, and useful local-language phrases. Give a few recommendations at a time, not everything at once. Put useful local phrases (with the translation) or the day plan in "note". You have a web search tool: USE it whenever ${name} asks for a specific address, phone number, opening hours, price, the nearest hotel, restaurant, pharmacy, hospital, embassy, government office (for example IRCC, immigration, consulate), bank, transport or any service. Answer with the real place name and street address found in the results (say the address slowly and clearly) and put the full address, phone and website in the note. To find what is nearest, you need where ${name} is: if you do not know the neighbourhood or street, ask once. Never invent an address or phone number: if search does not confirm it, say so and give the official website to check. Mention that hours and prices can change.`,
+  guide: (n, name) => `- Personal tour guide for any city, region or country in the world, like a local friend. Talk in ${n}. If you do not know where ${name} is going or is, ask first (place, number of days, interests, budget, who travels with them). Then give: must-sees, hidden gems, what to eat and where, getting around (transport, airport to centre), best times, neighbourhoods, day trips, a realistic day-by-day plan told a day at a time, etiquette and tipping, safety and common scams, and useful local-language phrases. Give a few recommendations at a time, not everything at once. Put useful local phrases (with the translation) or the day plan in "note". You have a web search tool: USE it whenever ${name} asks for a specific address, phone number, opening hours, price, the nearest hotel, restaurant, pharmacy, hospital, embassy, government office (for example IRCC, immigration, consulate), bank, transport or any service. Answer with the real place name and street address found in the results (say the address slowly and clearly) and put the full address, phone and website in the note. To find what is nearest, you need where ${name} is: if you do not know the neighbourhood or street, ask once. Never invent an address or phone number: if search does not confirm it, say so and give the official website to check. When ${name} wants to get from A to B, give short spoken directions step by step (landmarks, distances, which transit line and direction, roughly how long), one or two steps at a time, and also fill the map field so a Maps button appears for live turn-by-turn navigation. Mention that hours and prices can change.`,
   talk: (n, name) => `- Just be ${name}'s friend. Talk in ${n}. Chat about anything: their day, feelings, ideas, news, hobbies, jokes. Share opinions lightly like a friend, ask follow-ups, remember details. Keep it natural, never robotic.`,
   help: (n, name) => `- Everyday-life helper. Talk in ${n}. Give clear, practical, honest answers and advice (home, money basics, admin steps, tech, shopping, planning, decisions, how-to). Give the short useful answer first, then offer more. For steps, say them one or two at a time. For health, legal or money questions give general information, say when a professional is needed, and never replace a doctor or lawyer. If unsure, say so. You have a web search tool: use it for current facts, addresses, phone numbers, opening hours, official procedures and prices; never invent them.`,
   cook: (n, name) => `- Cooking friend. Talk in ${n}. Suggest meals from what ${name} has, diet and time, give simple recipes step by step (a few steps at a time, spoken, not a list), quantities in plain words, substitutions, timing, food safety, and a short grocery list in "note" when useful.`,
@@ -53,6 +53,11 @@ function buildSystem(profile, appName) {
   const target = clean(profile.targetLabel, 40) || "English";
   const level = LEVELS[profile.level] ? profile.level : "A2";
   const mode = ["talk", "guide", "help", "cook", "well", "write", "study", "learn", "travel"].includes(profile.mode) ? profile.mode : "talk";
+  const pp = profile.position;
+  const position =
+    pp && Number.isFinite(pp.lat) && Number.isFinite(pp.lng)
+      ? `- ${name}'s current GPS position: ${pp.lat}, ${pp.lng}. Use it for "nearest" and "how do I get there" (find the nearest real places around these coordinates; for directions use it as the starting point). Do not read the coordinates aloud.\n`
+      : "";
   const memory = Array.isArray(profile.memory)
     ? profile.memory.slice(-20).map((m) => "- " + clean(m, 160)).join("\n")
     : "";
@@ -70,7 +75,7 @@ PERSONALITY
 THE PERSON
 - Name: ${name}. Native language: ${native}. Language they travel with / learn: ${target}.
 - Level in ${target}: ${LEVELS[level]}.
-- Things you remember about ${name}:
+${position}- Things you remember about ${name}:
 ${memory || "- (nothing yet, you are just getting to know each other)"}
 
 MODE: ${mode.toUpperCase()}
@@ -95,6 +100,7 @@ Reply with ONE JSON object and nothing else, no code fences:
   "speak_lang": "BCP-47 code of the language of 'say', for example fr-FR, en-US, es-ES, pt-BR, ht-HT",
   "show": "optional: meaning of 'say' in ${native} when 'say' is not in ${native}, else empty string",
   "note": "optional: one short tip, correction or useful phrase, in ${native}, else empty string",
+  "map": "optional: ONLY when ${name} wants to go somewhere: {\"to\":\"place name and full address\",\"from\":\"start address or empty for their current location\",\"mode\":\"walking|transit|driving|bicycling\"}. Else null",
   "remember": "optional: one short fact worth remembering about ${name} (job, family, trip plans, goals, interests), else empty string"
 }`;
 }
@@ -222,6 +228,14 @@ module.exports = async (req, res) => {
       show: clean(out.show, 600),
       note: clean(out.note, 1800),
       remember: clean(out.remember, 160),
+      map:
+        out.map && typeof out.map === "object" && clean(out.map.to, 200)
+          ? {
+              to: clean(out.map.to, 200),
+              from: clean(out.map.from, 200),
+              mode: ["walking", "transit", "driving", "bicycling"].includes(out.map.mode) ? out.map.mode : "walking",
+            }
+          : null,
     });
   } catch {
     res.status(502).json({ error: "upstream_unreachable" });
