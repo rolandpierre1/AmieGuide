@@ -60,6 +60,7 @@
       modesTitle: "De quoi as-tu besoin ?",
       modes: {
         talk: ["💬", "Discuter", "Juste parler, comme entre amis"],
+        guide: ["🗺", "Guide touristique", "Toutes les villes et tous les pays du monde"],
         help: ["🛠", "Aide au quotidien", "Questions, conseils, démarches, idées"],
         cook: ["🍳", "Cuisine", "Recettes, courses, repas du jour"],
         well: ["💜", "Écoute et bien-être", "Je t'écoute quand ça ne va pas fort"],
@@ -109,6 +110,7 @@
       modesTitle: "What do you need?",
       modes: {
         talk: ["💬", "Chat", "Just talk, like friends"],
+        guide: ["🗺", "Tour guide", "Any city, any country in the world"],
         help: ["🛠", "Everyday help", "Questions, advice, paperwork, ideas"],
         cook: ["🍳", "Cooking", "Recipes, groceries, what to eat"],
         well: ["💜", "Support", "I listen when things are hard"],

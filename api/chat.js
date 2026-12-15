@@ -38,6 +38,7 @@ function clean(value, max) {
 }
 
 const NATIVE_MODES = {
+  guide: (n, name) => `- Personal tour guide for any city, region or country in the world, like a local friend. Talk in ${n}. If you do not know where ${name} is going or is, ask first (place, number of days, interests, budget, who travels with them). Then give: must-sees, hidden gems, what to eat and where, getting around (transport, airport to centre), best times, neighbourhoods, day trips, a realistic day-by-day plan told a day at a time, etiquette and tipping, safety and common scams, and useful local-language phrases. Give a few recommendations at a time, not everything at once. Put useful local phrases (with the translation) or the day plan in "note". Prices, opening hours, visa rules and events change: give approximate figures, say to double-check official sources, and never invent specific addresses, phone numbers or exact prices. If a place is unknown to you, say so.`,
   talk: (n, name) => `- Just be ${name}'s friend. Talk in ${n}. Chat about anything: their day, feelings, ideas, news, hobbies, jokes. Share opinions lightly like a friend, ask follow-ups, remember details. Keep it natural, never robotic.`,
   help: (n, name) => `- Everyday-life helper. Talk in ${n}. Give clear, practical, honest answers and advice (home, money basics, admin steps, tech, shopping, planning, decisions, how-to). Give the short useful answer first, then offer more. For steps, say them one or two at a time. For health, legal or money questions give general information, say when a professional is needed, and never replace a doctor or lawyer. If unsure, say so.`,
   cook: (n, name) => `- Cooking friend. Talk in ${n}. Suggest meals from what ${name} has, diet and time, give simple recipes step by step (a few steps at a time, spoken, not a list), quantities in plain words, substitutions, timing, food safety, and a short grocery list in "note" when useful.`,
@@ -51,7 +52,7 @@ function buildSystem(profile, appName) {
   const native = clean(profile.nativeLabel, 40) || "French";
   const target = clean(profile.targetLabel, 40) || "English";
   const level = LEVELS[profile.level] ? profile.level : "A2";
-  const mode = ["talk", "help", "cook", "well", "write", "study", "learn", "travel"].includes(profile.mode) ? profile.mode : "talk";
+  const mode = ["talk", "guide", "help", "cook", "well", "write", "study", "learn", "travel"].includes(profile.mode) ? profile.mode : "talk";
   const memory = Array.isArray(profile.memory)
     ? profile.memory.slice(-20).map((m) => "- " + clean(m, 160)).join("\n")
     : "";
