@@ -407,6 +407,7 @@ select {
 }
 .sheet input[type="text"],
 .sheet input[type="password"],
+.sheet input[type="email"],
 .sheet select {
   display: block;
   width: 100%;
@@ -499,3 +500,13 @@ select {
 .mode-opt .mi{font-size:24px;width:32px;text-align:center}
 .mode-opt b{display:block;font-weight:600}
 .mode-opt small{display:block;opacity:.7;font-size:.85em;margin-top:2px}
+
+.sheet input[type="email"]{width:100%}
+#aErr{margin:10px 0 0;font-size:.9rem}
+#aErr.err{color:#ff8a9a}
+#aErr.ok{color:#7ee0a8}
+#authForm .primary{width:100%;margin-top:14px}
+#authForm .row{margin-top:8px;flex-wrap:wrap}
+.adminlink{display:block;margin-top:12px;color:#c4b5fd;font-size:.9rem}
+.adminlink[hidden]{display:none}
+[hidden]{display:none!important}

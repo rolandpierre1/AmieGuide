@@ -57,6 +57,43 @@
       save: "Enregistrer",
       learn: "Apprendre",
       travel: "Voyage",
+      authTitle: "Crée ton compte",
+      authText: "Pour garder tes questions gratuites et ton abonnement, il me faut ton email.",
+      authLogin: "Connexion",
+      authLoginText: "Content de te revoir. Connecte-toi pour continuer.",
+      authReset: "Nouveau mot de passe",
+      authResetText: "Choisis ton nouveau mot de passe.",
+      email: "Ton email",
+      password: "Mot de passe (8 caractères minimum)",
+      createAccount: "Créer mon compte",
+      signIn: "Me connecter",
+      saveNew: "Enregistrer",
+      haveAccount: "J'ai déjà un compte",
+      noAccount: "Je n'ai pas de compte",
+      forgot: "Mot de passe oublié",
+      authBad: "Email ou mot de passe incorrect.",
+      authExists: "Cet email a déjà un compte. Connecte-toi.",
+      authWeak: "Mot de passe trop faible : 8 caractères minimum.",
+      authNet: "Petit souci de connexion. Réessaie.",
+      checkEmail: "Compte créé. Ouvre l'email que je viens de t'envoyer pour confirmer, puis connecte-toi.",
+      resetSent: "Si ce compte existe, un email vient de partir.",
+      resetDone: "Mot de passe changé. Tu es connecté.",
+      logout: "Me déconnecter",
+      adminLink: "Administration",
+      quotaOne: "🎁 {n} question gratuite restante",
+      quotaMany: "🎁 {n} questions gratuites restantes",
+      quotaNone: "⭐ Questions gratuites terminées : choisis un abonnement",
+      quotaSub: "⭐ Abonnement actif",
+      plansTitle: "Abonner",
+      plansText: "Parle à Amie sans limite, tous les jours. Tu peux arrêter quand tu veux.",
+      perMonth: "/mois",
+      manage: "Gérer mon abonnement",
+      close: "Fermer",
+      noPlans: "Les abonnements arrivent bientôt.",
+      activePlan: "Ton abonnement est actif : {plan}.",
+      limitHit: "Tes questions gratuites sont terminées. Choisis un abonnement pour continuer.",
+      paidOk: "Merci ! Ton abonnement est actif.",
+      payFail: "Le paiement n'a pas pu démarrer. Réessaie.",
       modesTitle: "De quoi as-tu besoin ?",
       locOff: "📍 Activer ma position",
       locOn: "📍 Position activée",
@@ -72,6 +109,7 @@
         study: ["📚", "Études et devoirs", "Expliquer, réviser, s'entraîner"],
         learn: ["🎓", "Apprendre une langue", "Conversation et corrections douces"],
         travel: ["🧳", "Voyage et traduction", "Je traduis pour toi en direct"],
+        subscribe: ["⭐", "Abonner", "Abonnement mensuel, questions illimitées"],
       },
       other: "L'autre personne parle",
       placeholder: "Ou écris-moi ici…",
@@ -111,6 +149,43 @@
       save: "Save",
       learn: "Learn",
       travel: "Travel",
+      authTitle: "Create your account",
+      authText: "To keep your free questions and your subscription, I need your email.",
+      authLogin: "Sign in",
+      authLoginText: "Good to see you again. Sign in to continue.",
+      authReset: "New password",
+      authResetText: "Choose your new password.",
+      email: "Your email",
+      password: "Password (8 characters minimum)",
+      createAccount: "Create my account",
+      signIn: "Sign in",
+      saveNew: "Save",
+      haveAccount: "I already have an account",
+      noAccount: "I don't have an account",
+      forgot: "Forgot password",
+      authBad: "Wrong email or password.",
+      authExists: "This email already has an account. Sign in.",
+      authWeak: "Password too weak: 8 characters minimum.",
+      authNet: "Connection problem. Try again.",
+      checkEmail: "Account created. Open the email I just sent to confirm, then sign in.",
+      resetSent: "If this account exists, an email is on its way.",
+      resetDone: "Password changed. You are signed in.",
+      logout: "Sign out",
+      adminLink: "Administration",
+      quotaOne: "🎁 {n} free question left",
+      quotaMany: "🎁 {n} free questions left",
+      quotaNone: "⭐ Free questions used up: choose a plan",
+      quotaSub: "⭐ Subscription active",
+      plansTitle: "Subscribe",
+      plansText: "Talk to Amie without limits, every day. Cancel anytime.",
+      perMonth: "/month",
+      manage: "Manage my subscription",
+      close: "Close",
+      noPlans: "Plans are coming soon.",
+      activePlan: "Your subscription is active: {plan}.",
+      limitHit: "Your free questions are used up. Choose a plan to continue.",
+      paidOk: "Thank you! Your subscription is active.",
+      payFail: "Payment could not start. Try again.",
       modesTitle: "What do you need?",
       locOff: "📍 Share my location",
       locOn: "📍 Location on",
@@ -126,6 +201,7 @@
         study: ["📚", "Study and homework", "Explain, revise, practise"],
         learn: ["🎓", "Learn a language", "Conversation and gentle corrections"],
         travel: ["🧳", "Travel and translate", "I translate live for you"],
+        subscribe: ["⭐", "Subscribe", "Monthly plan, unlimited questions"],
       },
       other: "The other person speaks",
       placeholder: "Or type here…",
@@ -492,23 +568,277 @@
     };
     const headers = { "content-type": "application/json" };
     if (settings.code) headers["x-access-code"] = settings.code;
-    const res = await fetch("/api/chat", { method: "POST", headers, body: JSON.stringify(body) });
+    const res = await authedFetch("/api/chat", { method: "POST", headers, body: JSON.stringify(body) });
     if (!res.ok) {
       const err = new Error("api");
       err.status = res.status;
       throw err;
     }
-    return res.json();
+    const data = await res.json();
+    if (data.quota && me && typeof data.quota.free_used === "number") {
+      me.free_used = data.quota.free_used;
+      updateQuota();
+    }
+    return data;
   }
 
   function apiError(err) {
-    if (err.status === 401) {
+    if (err.status === 402) {
+      if (me) me.free_used = me.free_limit;
+      updateQuota();
+      toast(t("limitHit"));
+      openPlans();
+    } else if (err.status === 401 && cfg.auth) {
+      session = null;
+      store.set("amie.session", null);
+      openAuth("login");
+    } else if (err.status === 401) {
       $("codeRow").hidden = false;
       toast(t("needCode"));
     } else if (err.status === 429) toast(t("rate"));
     else if (err.status === 500) toast(t("notConfigured"));
     else toast(t("netError"));
   }
+
+  /* ------------------------------------------------------------------ */
+  /* Compte, questions gratuites, abonnement                             */
+  /* ------------------------------------------------------------------ */
+
+  let cfg = { auth: false };
+  let session = store.get("amie.session", null);
+  let me = null;
+  let authMode = "login";
+  let recoveryToken = null;
+
+  async function gotrue(path, body, method, bearer) {
+    const headers = { apikey: cfg.anonKey, "content-type": "application/json" };
+    if (bearer) headers.Authorization = "Bearer " + bearer;
+    const r = await fetch(cfg.supabaseUrl + "/auth/v1" + path, { method: method || "POST", headers, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const e = new Error(d.msg || d.error_description || d.message || "auth");
+      e.status = r.status;
+      throw e;
+    }
+    return d;
+  }
+
+  function setSession(d) {
+    if (d && d.access_token) {
+      session = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000 };
+      store.set("amie.session", session);
+      return true;
+    }
+    return false;
+  }
+
+  async function getToken() {
+    if (!session) return null;
+    if (Date.now() > session.expires_at - 60000) {
+      try {
+        setSession(await gotrue("/token?grant_type=refresh_token", { refresh_token: session.refresh_token }));
+      } catch (e) {
+        if (e.status && e.status < 500) {
+          session = null;
+          store.set("amie.session", null);
+        }
+      }
+    }
+    return session ? session.access_token : null;
+  }
+
+  async function authedFetch(url, opts) {
+    opts = opts || {};
+    const headers = Object.assign({}, opts.headers || {});
+    const tk = await getToken();
+    if (tk) headers.Authorization = "Bearer " + tk;
+    return fetch(url, Object.assign({}, opts, { headers }));
+  }
+
+  function updateQuota() {
+    const el = $("quota");
+    if (!cfg.auth || !me) {
+      el.hidden = true;
+      return;
+    }
+    let text;
+    if (me.subscribed) text = t("quotaSub");
+    else {
+      const left = Math.max(0, me.free_limit - me.free_used);
+      text = left === 0 ? t("quotaNone") : t(left === 1 ? "quotaOne" : "quotaMany", { n: left });
+    }
+    el.textContent = text;
+    el.hidden = false;
+  }
+
+  async function loadMe() {
+    try {
+      const r = await authedFetch("/api/me");
+      if (r.status === 401) return false;
+      if (r.ok) {
+        me = await r.json();
+        updateQuota();
+      }
+    } catch {
+      /* hors ligne : on garde l'état précédent */
+    }
+    return true;
+  }
+
+  function openAuth(mode) {
+    authMode = mode || "login";
+    const signup = authMode === "signup";
+    const reset = authMode === "reset";
+    $("aTitle").textContent = reset ? t("authReset") : signup ? t("authTitle") : t("authLogin");
+    $("aText").textContent = reset ? t("authResetText") : signup ? t("authText") : t("authLoginText");
+    $("aEmailL").textContent = t("email");
+    $("aPassL").textContent = t("password");
+    $("aEmailL").hidden = reset;
+    $("aEmail").hidden = reset;
+    $("aGo").textContent = reset ? t("saveNew") : signup ? t("createAccount") : t("signIn");
+    $("aSwitch").textContent = signup ? t("haveAccount") : t("noAccount");
+    $("aSwitch").hidden = reset;
+    $("aForgot").textContent = t("forgot");
+    $("aForgot").hidden = reset || signup;
+    $("aEmail").required = !reset;
+    $("aPass").autocomplete = signup || reset ? "new-password" : "current-password";
+    $("aErr").hidden = true;
+    if (!$("auth").open) $("auth").showModal();
+  }
+
+  function authMsg(text, ok) {
+    const el = $("aErr");
+    el.textContent = text;
+    el.hidden = false;
+    el.className = ok ? "ok" : "err";
+  }
+
+  async function afterLogin() {
+    if ($("auth").open) $("auth").close();
+    $("aPass").value = "";
+    await loadMe();
+    if (!profile) openWelcome();
+  }
+
+  $("auth").addEventListener("cancel", (e) => e.preventDefault()); // la connexion est obligatoire
+  $("aSwitch").addEventListener("click", () => openAuth(authMode === "signup" ? "login" : "signup"));
+  $("aForgot").addEventListener("click", async () => {
+    const email = $("aEmail").value.trim();
+    if (!email) return $("aEmail").focus();
+    try {
+      await gotrue("/recover", { email });
+      authMsg(t("resetSent"), true);
+    } catch {
+      authMsg(t("authNet"));
+    }
+  });
+  $("authForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("aEmail").value.trim();
+    const password = $("aPass").value;
+    $("aGo").disabled = true;
+    try {
+      if (authMode === "reset") {
+        await gotrue("/user", { password }, "PUT", recoveryToken);
+        recoveryToken = null;
+        authMsg(t("resetDone"), true);
+        const d = await gotrue("/token?grant_type=refresh_token", { refresh_token: session && session.refresh_token });
+        setSession(d);
+        await afterLogin();
+      } else if (authMode === "signup") {
+        const d = await gotrue("/signup", { email, password });
+        if (setSession(d)) await afterLogin();
+        else authMsg(t("checkEmail"), true);
+      } else {
+        const d = await gotrue("/token?grant_type=password", { email, password });
+        setSession(d);
+        await afterLogin();
+      }
+    } catch (err) {
+      const m = String(err.message || "").toLowerCase();
+      if (m.includes("already")) authMsg(t("authExists"));
+      else if (m.includes("password") && (m.includes("least") || m.includes("weak") || m.includes("short"))) authMsg(t("authWeak"));
+      else if (err.status && err.status < 500) authMsg(t("authBad"));
+      else authMsg(t("authNet"));
+    } finally {
+      $("aGo").disabled = false;
+    }
+  });
+
+  async function openPlans() {
+    $("pTitle").textContent = t("plansTitle");
+    $("pText").textContent = t("plansText");
+    $("pClose").textContent = t("close");
+    $("pManage").textContent = t("manage");
+    const list = $("planList");
+    list.textContent = "";
+    $("pManage").hidden = !(me && me.subscription);
+    if (me && me.subscribed) {
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent = t("activePlan", { plan: (me.subscription && me.subscription.plan_name) || "" });
+      list.appendChild(p);
+    }
+    if (!$("plans").open) $("plans").showModal();
+    let plans = [];
+    try {
+      const r = await fetch("/api/plans");
+      plans = (await r.json()).plans || [];
+    } catch {
+      /* liste vide ci-dessous */
+    }
+    if (!plans.length) {
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent = t("noPlans");
+      list.appendChild(p);
+      return;
+    }
+    for (const plan of plans) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "mode-opt";
+      let price;
+      try {
+        price = new Intl.NumberFormat(uiLang, { style: "currency", currency: plan.currency.toUpperCase() }).format(plan.price_cents / 100);
+      } catch {
+        price = (plan.price_cents / 100).toFixed(2) + " " + plan.currency.toUpperCase();
+      }
+      b.innerHTML = '<span class="mi">⭐</span><span><b></b><small></small></span>';
+      b.querySelector("b").textContent = plan.name + " · " + price + t("perMonth");
+      b.querySelector("small").textContent = plan.description || "";
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        try {
+          const r = await authedFetch("/api/checkout", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ plan_id: plan.id }),
+          });
+          const d = await r.json();
+          if (!r.ok || !d.url) throw new Error("checkout");
+          window.location.href = d.url;
+        } catch {
+          b.disabled = false;
+          toast(t("payFail"));
+        }
+      });
+      list.appendChild(b);
+    }
+  }
+
+  $("pClose").addEventListener("click", () => $("plans").close());
+  $("quota").addEventListener("click", () => cfg.auth && openPlans());
+  $("pManage").addEventListener("click", async () => {
+    try {
+      const r = await authedFetch("/api/portal", { method: "POST" });
+      const d = await r.json();
+      if (d.url) window.location.href = d.url;
+      else toast(t("payFail"));
+    } catch {
+      toast(t("payFail"));
+    }
+  });
 
   /* ------------------------------------------------------------------ */
   /* Conversation                                                        */
@@ -692,6 +1022,10 @@
     $("sCode").textContent = t("code");
     $("sForget").textContent = t("forget");
     $("sSave").textContent = t("save");
+    $("sLogout").textContent = t("logout");
+    $("sLogout").hidden = !cfg.auth;
+    $("adminLink").textContent = t("adminLink");
+    $("adminLink").hidden = !(me && me.is_admin);
     $("gName").value = profile.name;
     fillLangSelect($("gNative"), profile.native);
     fillLangSelect($("gTarget"), profile.target);
@@ -715,6 +1049,20 @@
   });
 
   let forgetArmed = false;
+  $("sLogout").addEventListener("click", async () => {
+    try {
+      const tk = await getToken();
+      if (tk) await gotrue("/logout", {}, "POST", tk);
+    } catch {
+      /* on se déconnecte quand même ici */
+    }
+    session = null;
+    me = null;
+    store.set("amie.session", null);
+    $("settings").close();
+    updateQuota();
+    openAuth("login");
+  });
   $("sForget").addEventListener("click", () => {
     if (!forgetArmed) {
       forgetArmed = true;
@@ -747,6 +1095,7 @@
     const list = $("modeList");
     list.textContent = "";
     for (const id of Object.keys(TEXT[uiLang].modes)) {
+      if (id === "subscribe" && !cfg.auth) continue;
       const [icon, name, desc] = TEXT[uiLang].modes[id];
       const b = document.createElement("button");
       b.type = "button";
@@ -757,6 +1106,7 @@
       b.querySelector("small").textContent = desc;
       b.addEventListener("click", () => {
         $("modes").close();
+        if (id === "subscribe") return openPlans();
         if (profile.mode === id) return;
         cancelAll();
         profile.mode = id;
@@ -808,5 +1158,33 @@ $("micLangBtn").addEventListener("click", () => {
   refreshChrome();
   renderAll();
   setState("idle");
-  if (!profile) openWelcome();
+
+  async function boot() {
+    try {
+      cfg = await (await fetch("/api/config")).json();
+    } catch {
+      cfg = { auth: false };
+    }
+    if (!cfg.auth) {
+      if (!profile) openWelcome();
+      return;
+    }
+    // Lien « mot de passe oublié » : le jeton arrive dans l'adresse.
+    const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+    if (hash.get("type") === "recovery" && hash.get("access_token")) {
+      recoveryToken = hash.get("access_token");
+      setSession({ access_token: recoveryToken, refresh_token: hash.get("refresh_token"), expires_in: Number(hash.get("expires_in")) || 3600 });
+      history.replaceState(null, "", location.pathname);
+      return openAuth("reset");
+    }
+    if (!(await getToken())) return openAuth(profile ? "login" : "signup");
+    if (!(await loadMe())) return openAuth("login");
+    if (new URLSearchParams(location.search).get("paid") === "1") {
+      toast(t("paidOk"));
+      history.replaceState(null, "", location.pathname);
+      setTimeout(loadMe, 4000); // le temps que Stripe prévienne le serveur
+    }
+    if (!profile) openWelcome();
+  }
+  boot();
 })();

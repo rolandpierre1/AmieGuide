@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Administration AmieGuide</title>
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--text:#14162b;--muted:#6b7089;--line:#e3e5ee;--accent:#4f46e5;--ok:#0f9d58;--bad:#d93025}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0b1f;--card:#17142e;--text:#f1eeff;--muted:#9a95bd;--line:#2a2650;--accent:#8b7bff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{font-size:1.1rem;margin:0}
+main{max-width:980px;margin:0 auto;padding:16px}
+a.btn,button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 14px;border-radius:10px;cursor:pointer;text-decoration:none}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 16px}
+.tabs button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card b.n{display:block;font-size:1.9rem;color:var(--accent)}
+.muted{color:var(--muted);font-size:.9rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.wrap{overflow-x:auto}
+label{display:block;margin:10px 0 4px;font-size:.85rem;color:var(--muted)}
+input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.78rem;border:1px solid var(--line)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}
+.pill.off{color:var(--muted)}
+.msg{margin:10px 0;font-size:.92rem}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Administration AmieGuide</h1>
+  <div><a class="btn" href="/">Retour à l'application</a></div>
+</header>
+<main>
+  <p id="gate" class="card" hidden></p>
+  <div id="panel" hidden>
+    <p class="muted">Cette console montre les abonnements et l'usage, jamais le contenu des conversations.</p>
+    <div class="tabs" id="tabs">
+      <button data-t="over" class="on">Aperçu</button>
+      <button data-t="plans">Abonnements</button>
+      <button data-t="users">Clients</button>
+    </div>
+
+    <section id="t-over">
+      <div class="cards">
+        <div class="card"><b class="n" id="sUsers">0</b>Comptes</div>
+        <div class="card"><b class="n" id="sSubs">0</b>Abonnés actifs</div>
+        <div class="card"><b class="n" id="sFree">4</b>Questions gratuites par client</div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Questions gratuites</h3>
+        <label for="freeInput">Nombre de questions gratuites pour chaque nouveau client</label>
+        <div class="grid" style="max-width:320px"><input id="freeInput" type="number" min="0" max="1000" /><button class="primary" id="freeSave">Enregistrer</button></div>
+        <p class="msg" id="freeMsg" hidden></p>
+      </div>
+      <p class="msg err" id="stripeWarn" hidden>Stripe n'est pas connecté : les abonnements ne seront pas proposés aux clients tant que la clé Stripe n'est pas ajoutée dans Vercel.</p>
+    </section>
+
+    <section id="t-plans" hidden>
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin-top:0" id="formTitle">Nouvel abonnement</h3>
+        <form id="planForm">
+          <input type="hidden" id="pId" />
+          <div class="grid">
+            <div><label for="pName">Nom</label><input id="pName" maxlength="60" required placeholder="Mensuel" /></div>
+            <div><label for="pPrice">Prix par mois</label><input id="pPrice" type="number" step="0.01" min="0.5" required placeholder="4.99" /></div>
+            <div><label for="pCur">Devise</label><select id="pCur"><option value="usd">USD ($)</option><option value="cad">CAD ($)</option><option value="eur">EUR (€)</option><option value="gbp">GBP (£)</option></select></div>
+            <div><label for="pSort">Ordre d'affichage</label><input id="pSort" type="number" value="0" /></div>
+          </div>
+          <label for="pDesc">Description courte (affichée au client)</label>
+          <input id="pDesc" maxlength="200" placeholder="Questions illimitées, tous les modes" />
+          <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input id="pActive" type="checkbox" checked style="width:auto" /> Visible par les clients</label>
+          <p class="msg" id="planMsg" hidden></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="primary" type="submit" id="planSave">Enregistrer</button>
+            <button type="button" id="planReset">Nouveau</button>
+          </div>
+        </form>
+        <p class="muted">Changer un prix crée un nouveau prix Stripe : les clients déjà abonnés gardent l'ancien prix.</p>
+      </div>
+      <div class="card wrap"><table><thead><tr><th>Nom</th><th>Prix</th><th>État</th><th>Stripe</th><th></th></tr></thead><tbody id="planRows"></tbody></table></div>
+    </section>
+
+    <section id="t-users" hidden>
+      <div class="card wrap"><table><thead><tr><th>Email</th><th>Questions gratuites utilisées</th><th>Abonnement</th><th>Créé le</th></tr></thead><tbody id="userRows"></tbody></table></div>
+    </section>
+  </div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var cfg = {}, data = null;
+  function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var session = load("amie.session");
+
+  async function token() {
+    if (!session) return null;
+    if (Date.now() > session.expires_at - 60000) {
+      try {
+        var r = await fetch(cfg.supabaseUrl + "/auth/v1/token?grant_type=refresh_token", {
+          method: "POST", headers: { apikey: cfg.anonKey, "content-type": "application/json" },
+          body: JSON.stringify({ refresh_token: session.refresh_token })
+        });
+        var d = await r.json();
+        if (!r.ok) return null;
+        session = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000 };
+        save("amie.session", session);
+      } catch (e) { return null; }
+    }
+    return session.access_token;
+  }
+  async function api(body) {
+    var tk = await token();
+    var r = await fetch("/api/admin", {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: "Bearer " + tk, "content-type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) { var e = new Error(d.error || "error"); e.status = r.status; throw e; }
+    return d;
+  }
+  function gate(text) { var g = $("gate"); g.textContent = text; g.hidden = false; $("panel").hidden = true; }
+  function money(c, cur) { try { return new Intl.NumberFormat("fr", { style: "currency", currency: cur.toUpperCase() }).format(c / 100); } catch (e) { return (c / 100).toFixed(2) + " " + cur; } }
+  function td(tr, text) { var c = document.createElement("td"); c.textContent = text; tr.appendChild(c); return c; }
+  function msg(el, text, ok) { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); el.hidden = false; }
+
+  function render() {
+    $("sUsers").textContent = data.stats.users;
+    $("sSubs").textContent = data.stats.subscribed;
+    $("sFree").textContent = data.free_limit;
+    $("freeInput").value = data.free_limit;
+    $("stripeWarn").hidden = data.stripe;
+    var pr = $("planRows"); pr.textContent = "";
+    data.plans.forEach(function (p) {
+      var tr = document.createElement("tr");
+      td(tr, p.name);
+      td(tr, money(p.price_cents, p.currency) + " /mois");
+      var st = td(tr, ""); var pill = document.createElement("span");
+      pill.className = "pill " + (p.active ? "ok" : "off"); pill.textContent = p.active ? "Visible" : "Masqué"; st.appendChild(pill);
+      td(tr, p.stripe_price_id ? "Connecté" : "Non connecté");
+      var act = td(tr, ""); var b = document.createElement("button"); b.textContent = "Modifier";
+      b.onclick = function () { edit(p); }; act.appendChild(b);
+      pr.appendChild(tr);
+    });
+    if (!data.plans.length) { var tr0 = document.createElement("tr"); var c0 = td(tr0, "Aucun abonnement pour l'instant."); c0.colSpan = 5; pr.appendChild(tr0); }
+    var ur = $("userRows"); ur.textContent = "";
+    data.users.forEach(function (u) {
+      var tr = document.createElement("tr");
+      td(tr, u.email || "");
+      td(tr, String(u.free_used) + " / " + data.free_limit);
+      td(tr, u.active ? "Actif" + (u.plan_name ? " : " + u.plan_name : "") : (u.status === "free" ? "Gratuit" : u.status));
+      td(tr, u.created_at ? new Date(u.created_at).toLocaleDateString("fr") : "");
+      ur.appendChild(tr);
+    });
+  }
+  function edit(p) {
+    $("formTitle").textContent = "Modifier : " + p.name;
+    $("pId").value = p.id; $("pName").value = p.name; $("pPrice").value = (p.price_cents / 100).toFixed(2);
+    $("pCur").value = p.currency; $("pSort").value = p.sort; $("pDesc").value = p.description || ""; $("pActive").checked = p.active;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function resetForm() { $("planForm").reset(); $("pId").value = ""; $("formTitle").textContent = "Nouvel abonnement"; $("pActive").checked = true; $("planMsg").hidden = true; }
+
+  $("tabs").addEventListener("click", function (e) {
+    var t = e.target.getAttribute && e.target.getAttribute("data-t"); if (!t) return;
+    ["over", "plans", "users"].forEach(function (k) { $("t-" + k).hidden = k !== t; });
+    Array.prototype.forEach.call($("tabs").children, function (b) { b.className = b.getAttribute("data-t") === t ? "on" : ""; });
+  });
+  $("planReset").onclick = resetForm;
+  $("planForm").addEventListener("submit", async function (e) {
+    e.preventDefault(); $("planSave").disabled = true;
+    try {
+      await api({ action: "save_plan", plan: {
+        id: $("pId").value || undefined, name: $("pName").value, price: $("pPrice").value, currency: $("pCur").value,
+        sort: $("pSort").value, description: $("pDesc").value, active: $("pActive").checked } });
+      data = await api(); render(); resetForm(); msg($("planMsg"), "Enregistré.", true);
+    } catch (err) { msg($("planMsg"), "Impossible d'enregistrer (" + err.message + ").", false); }
+    $("planSave").disabled = false;
+  });
+  $("freeSave").onclick = async function () {
+    try { await api({ action: "set_free", value: $("freeInput").value }); data = await api(); render(); msg($("freeMsg"), "Enregistré.", true); }
+    catch (err) { msg($("freeMsg"), "Impossible d'enregistrer.", false); }
+  };
+
+  (async function () {
+    try { cfg = await (await fetch("/api/config")).json(); } catch (e) {}
+    if (!cfg.auth) return gate("Les comptes ne sont pas encore configurés sur ce site.");
+    if (!(await token())) return gate("Connecte-toi d'abord dans l'application avec ton compte administrateur, puis reviens ici.");
+    try { data = await api(); }
+    catch (err) { return gate(err.status === 403 ? "Ce compte n'a pas accès à l'administration." : "Impossible de charger l'administration."); }
+    $("gate").hidden = true; $("panel").hidden = false; render();
+  })();
+})();
+</script>
+</body>
+</html>

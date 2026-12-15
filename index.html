@@ -35,6 +35,7 @@
         </button>
         <p class="status" id="status" aria-live="polite"></p>
         <p class="live" id="live" aria-live="polite"></p>
+        <button class="chip small" id="quota" type="button" hidden></button>
         <button class="chip small" id="micLangBtn" type="button"></button>
         <button class="chip small" id="locBtn" type="button" hidden></button>
       </section>
@@ -81,8 +82,10 @@
         <label class="inline"><input id="gContinuous" type="checkbox" /><span id="sContinuous"></span></label>
         <label><span id="sSpeed"></span><input id="gSpeed" type="range" min="0.7" max="1.2" step="0.05" /></label>
         <label id="codeRow" hidden><span id="sCode"></span><input id="gCode" type="password" autocomplete="off" /></label>
+        <a id="adminLink" class="adminlink" href="/admin" hidden></a>
         <div class="row">
           <button class="ghost" type="button" id="sForget"></button>
+          <button class="ghost" type="button" id="sLogout" hidden></button>
           <button class="primary" type="submit" id="sSave"></button>
         </div>
       </form>
@@ -91,6 +94,34 @@
     <dialog id="modes" class="sheet" aria-label="Modes">
       <h2 id="mTitle"></h2>
       <div class="modes" id="modeList"></div>
+    </dialog>
+
+    <dialog id="auth" class="sheet" aria-label="Compte">
+      <form id="authForm">
+        <div class="sheet-orb"></div>
+        <h2 id="aTitle"></h2>
+        <p id="aText" class="muted"></p>
+        <label id="aEmailL"></label>
+        <input id="aEmail" type="email" autocomplete="email" />
+        <label id="aPassL"></label>
+        <input id="aPass" type="password" minlength="8" required />
+        <p id="aErr" role="alert" hidden></p>
+        <button class="primary" type="submit" id="aGo"></button>
+        <div class="row">
+          <button class="ghost" type="button" id="aSwitch"></button>
+          <button class="ghost" type="button" id="aForgot"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="plans" class="sheet" aria-label="Abonner">
+      <h2 id="pTitle"></h2>
+      <p id="pText" class="muted"></p>
+      <div class="modes" id="planList"></div>
+      <div class="row">
+        <button class="ghost" type="button" id="pManage" hidden></button>
+        <button class="ghost" type="button" id="pClose"></button>
+      </div>
     </dialog>
 
     <div class="toast" id="toast" role="status" hidden></div>

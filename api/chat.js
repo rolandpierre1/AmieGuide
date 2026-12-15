@@ -10,6 +10,7 @@
 
 const MAX_MESSAGES = 14; // historique envoyé au modèle
 const MAX_CHARS = 700; // par message
+const lib = require("./_lib");
 const MAX_TOKENS = 450; // réponse courte = voix naturelle + coût bas
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 40; // requêtes par IP et par fenêtre (meilleur effort)
@@ -139,7 +140,7 @@ module.exports = async (req, res) => {
   }
 
   const accessCode = process.env.ACCESS_CODE;
-  if (accessCode && req.headers["x-access-code"] !== accessCode) {
+  if (accessCode && !lib.authConfigured() && req.headers["x-access-code"] !== accessCode) {
     res.status(401).json({ error: "access_code" });
     return;
   }
@@ -169,13 +170,50 @@ module.exports = async (req, res) => {
 
   const appName = clean(process.env.APP_NAME || "Amie", 30);
 
+  // Comptes + 4 questions gratuites (ou abonnement), vérifiés côté serveur.
+  let quota = null;
+  let chargedUser = null;
+  if (lib.authConfigured()) {
+    const user = await lib.getUser(req);
+    if (!user) {
+      res.status(401).json({ error: "auth" });
+      return;
+    }
+    const greeting = messages.length === 1 && /^\(First time we meet\./.test(messages[0].content);
+    if (!greeting) {
+      try {
+        await lib.ensureUsage(user);
+        const sub = await lib.getSub(user.id);
+        if (lib.subActive(sub)) {
+          quota = { subscribed: true };
+        } else {
+          const limit = await lib.freeLimit();
+          const n = await lib.sb("/rest/v1/rpc/consume_free", { method: "POST", body: { p_user: user.id, p_limit: limit } });
+          if (n === -1 || n == null) {
+            res.status(402).json({ error: "limit", free_limit: limit });
+            return;
+          }
+          quota = { free_used: n, free_limit: limit };
+          chargedUser = user;
+        }
+      } catch {
+        res.status(500).json({ error: "server" });
+        return;
+      }
+    }
+  }
+  const refund = () => {
+    if (chargedUser) lib.sb("/rest/v1/rpc/refund_free", { method: "POST", body: { p_user: chargedUser.id } }).catch(() => {});
+  };
+
   if (process.env.MOCK === "1") {
-    res.status(200).json(mock(profile, messages[messages.length - 1].content));
+    res.status(200).json({ ...mock(profile, messages[messages.length - 1].content), quota });
     return;
   }
 
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) {
+    refund();
     res.status(500).json({ error: "server_not_configured" });
     return;
   }
@@ -204,6 +242,7 @@ module.exports = async (req, res) => {
         body: JSON.stringify({ ...payload, messages: convo }),
       });
       if (!upstream.ok) {
+        refund();
         res.status(502).json({ error: "upstream_error", status: upstream.status });
         return;
       }
@@ -228,6 +267,7 @@ module.exports = async (req, res) => {
       show: clean(out.show, 600),
       note: clean(out.note, 1800),
       remember: clean(out.remember, 160),
+      quota,
       map:
         out.map && typeof out.map === "object" && clean(out.map.to, 200)
           ? {
@@ -238,6 +278,7 @@ module.exports = async (req, res) => {
           : null,
     });
   } catch {
+    refund();
     res.status(502).json({ error: "upstream_unreachable" });
   }
 };

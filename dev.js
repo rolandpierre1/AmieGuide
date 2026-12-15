@@ -2,7 +2,6 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const chat = require("./api/chat.js");
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -16,14 +15,27 @@ const TYPES = {
 http
   .createServer((req, res) => {
     const url = new URL(req.url, "http://localhost");
-    if (url.pathname === "/api/chat") {
-      let raw = "";
-      req.on("data", (c) => (raw += c));
+    if (url.pathname.startsWith("/api/") && /^\/api\/[a-z-]+$/.test(url.pathname)) {
+      let handler;
+      try {
+        handler = require("./api/" + url.pathname.slice(5) + ".js");
+      } catch {
+        res.statusCode = 404;
+        res.end("not found");
+        return;
+      }
+      const chunks = [];
+      req.on("data", (c) => chunks.push(c));
       req.on("end", () => {
-        try {
-          req.body = raw ? JSON.parse(raw) : {};
-        } catch {
-          req.body = {};
+        const raw = Buffer.concat(chunks).toString("utf8");
+        const noParse = handler.config && handler.config.api && handler.config.api.bodyParser === false;
+        if (noParse) req.body = raw;
+        else {
+          try {
+            req.body = raw ? JSON.parse(raw) : {};
+          } catch {
+            req.body = {};
+          }
         }
         res.status = (code) => {
           res.statusCode = code;
@@ -33,11 +45,15 @@ http
           res.setHeader("content-type", "application/json");
           res.end(JSON.stringify(obj));
         };
-        chat(req, res);
+        Promise.resolve(handler(req, res)).catch(() => {
+          res.statusCode = 500;
+          res.end("error");
+        });
       });
       return;
     }
-    const rel = url.pathname === "/" ? "/index.html" : url.pathname;
+    let rel = url.pathname === "/" ? "/index.html" : url.pathname;
+    if (!path.extname(rel)) rel += ".html"; // comme cleanUrls sur Vercel
     const file = path.join(__dirname, path.normalize(rel).replace(/^(\.\.[/\\])+/, ""));
     if (!file.startsWith(__dirname) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       res.statusCode = 404;
