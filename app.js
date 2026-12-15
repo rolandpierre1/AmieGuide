@@ -58,6 +58,11 @@
       learn: "Apprendre",
       travel: "Voyage",
       accountDown: "Compte indisponible pour le moment",
+      install: "📲 Installer l'app AmieGuide",
+      installTitle: "Installer AmieGuide",
+      installIos: "Sur iPhone et iPad : ouvre amieguide.com dans Safari, touche le bouton Partager (le carré avec une flèche vers le haut), puis « Sur l'écran d'accueil ».",
+      installAndroid: "Sur Android : touche les 3 points ⋮ en haut à droite de Chrome, puis « Installer l'application » (ou « Ajouter à l'écran d'accueil »).",
+      installOther: "Ouvre amieguide.com dans Chrome (Android) ou Safari (iPhone), puis ajoute-la à l'écran d'accueil depuis le menu du navigateur.",
       authTitle: "Crée ton compte",
       authText: "Pour garder tes questions gratuites et ton abonnement, il me faut ton email.",
       authLogin: "Connexion",
@@ -151,6 +156,11 @@
       learn: "Learn",
       travel: "Travel",
       accountDown: "Account unavailable right now",
+      install: "📲 Install the AmieGuide app",
+      installTitle: "Install AmieGuide",
+      installIos: "On iPhone and iPad: open amieguide.com in Safari, tap the Share button (the square with an arrow pointing up), then \"Add to Home Screen\".",
+      installAndroid: "On Android: tap the 3 dots ⋮ at the top right of Chrome, then \"Install app\" (or \"Add to Home screen\").",
+      installOther: "Open amieguide.com in Chrome (Android) or Safari (iPhone), then add it to your home screen from the browser menu.",
       authTitle: "Create your account",
       authText: "To keep your free questions and your subscription, I need your email.",
       authLogin: "Sign in",
@@ -603,6 +613,53 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Installer l'app (Android et iPhone)                                 */
+  /* ------------------------------------------------------------------ */
+
+  let installEvent = null;
+  const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  function refreshInstall() {
+    const show = !standalone() && !store.get("amie.installed", false);
+    $("installBtn").hidden = !show;
+    $("installBtn").textContent = t("install");
+    $("sInstall").hidden = !show;
+    $("sInstall").textContent = t("install");
+  }
+
+  async function doInstall() {
+    if (installEvent) {
+      installEvent.prompt();
+      try {
+        await installEvent.userChoice;
+      } catch {
+        /* ignoré */
+      }
+      installEvent = null;
+      return;
+    }
+    $("iTitle").textContent = t("installTitle");
+    $("iText").textContent = isIOS() ? t("installIos") : /android/i.test(navigator.userAgent) ? t("installAndroid") : t("installOther");
+    $("iClose").textContent = t("close");
+    if ($("settings").open) $("settings").close();
+    $("install").showModal();
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    installEvent = e;
+    refreshInstall();
+  });
+  window.addEventListener("appinstalled", () => {
+    store.set("amie.installed", true);
+    refreshInstall();
+  });
+  $("installBtn").addEventListener("click", doInstall);
+  $("sInstall").addEventListener("click", doInstall);
+  $("iClose").addEventListener("click", () => $("install").close());
+
+  /* ------------------------------------------------------------------ */
   /* Compte, questions gratuites, abonnement                             */
   /* ------------------------------------------------------------------ */
 
@@ -1045,6 +1102,7 @@ function wireEye(btnId, inputId) {
     $("sCode").textContent = t("code");
     $("sForget").textContent = t("forget");
     $("sSave").textContent = t("save");
+    refreshInstall();
     $("sLogout").textContent = t("logout");
     $("sLogout").hidden = !cfg.auth;
     $("adminLink").textContent = t("adminLink");
@@ -1178,6 +1236,7 @@ $("micLangBtn").addEventListener("click", () => {
   }
 
   if (profile) micOnTarget = ["B1", "B2", "C1"].includes(profile.level);
+  refreshInstall();
   refreshChrome();
   renderAll();
   setState("idle");
