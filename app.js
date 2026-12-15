@@ -157,6 +157,8 @@
       notConfigured: "Le service n'est pas encore configuré.",
       noVoice: "Pas de voix {lang} sur cet appareil : je t'écris la réponse.",
       standby: "Je suis là quand tu veux.",
+      micNoHear: "Je n'ai rien entendu. Touche 🎙 pour changer la langue du micro, ou écris-moi.",
+      micLangFallback: "Cette langue n'est pas reconnue par le micro de ton téléphone. J'écoute en ta langue ; tu peux aussi écrire.",
       levels: { A1: "Débutant (A1)", A2: "Élémentaire (A2)", B1: "Intermédiaire (B1)", B2: "Avancé (B2)", C1: "Courant (C1)" },
       hiddenFirst:
         "(First time we meet. Greet me warmly in one or two sentences, introduce yourself briefly, and ask me one simple question to get to know me.)",
@@ -279,6 +281,8 @@
       notConfigured: "The service isn't configured yet.",
       noVoice: "No {lang} voice on this device: I'll write the answer.",
       standby: "I'm here whenever you want.",
+      micNoHear: "I heard nothing. Tap 🎙 to change the mic language, or type to me.",
+      micLangFallback: "Your phone's microphone can't recognise that language. I'll listen in your own language; you can also type.",
       levels: { A1: "Beginner (A1)", A2: "Elementary (A2)", B1: "Intermediate (B1)", B2: "Advanced (B2)", C1: "Fluent (C1)" },
       hiddenFirst:
         "(First time we meet. Greet me warmly in one or two sentences, introduce yourself briefly, and ask me one simple question to get to know me.)",
@@ -1275,6 +1279,13 @@ function wireEye(btnId, inputId) {
     const result = await listen(lang);
     if (id !== turnSeq) return;
 
+    if (result.error === "language-not-supported" && lang !== native) {
+      // Le navigateur ne comprend pas cette langue : on écoute dans la langue de la personne.
+      micOnTarget = false;
+      refreshChrome();
+      toast(t("micLangFallback"));
+      return startListening(speaker);
+    }
     if (result.error) {
       setState("idle");
       if (result.error === "not-allowed" || result.error === "service-not-allowed") toast(t("micDenied"));
@@ -1282,7 +1293,7 @@ function wireEye(btnId, inputId) {
       else if (result.error === "network") toast(t("netError"));
       else if (result.error === "no-speech") {
         quietCount++;
-        if (quietCount >= 2) toast(t("standby"));
+        if (quietCount >= 2 || profile.mode === "learn") toast(t(profile.mode === "learn" ? "micNoHear" : "standby"));
       }
       return;
     }
