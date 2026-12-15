@@ -1,0 +1,10 @@
+{
+  "name": "amie",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Amie : une amie vocale qui aide les voyageurs et apprend les langues.",
+  "scripts": {
+    "dev": "MOCK=1 node dev.js"
+  },
+  "engines": { "node": ">=18" }
+}
