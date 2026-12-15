@@ -683,9 +683,10 @@
       } else {
         const d = await r.json().catch(() => ({}));
         const el = $("quota");
-        el.textContent = "⚠ " + t("accountDown");
+        el.textContent = "⚠ " + t("accountDown") + " (" + (d.status || r.status) + (d.hint ? " : " + d.hint : "") + ")";
+        el.style.whiteSpace = "normal";
+        el.style.textAlign = "left";
         el.hidden = false;
-        toast(t("accountDown") + " (" + (d.status || r.status) + (d.hint ? " : " + d.hint : "") + ")");
       }
     } catch {
       /* hors ligne : on garde l'état précédent */
