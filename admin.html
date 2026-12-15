@@ -41,7 +41,15 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
   <div><a class="btn" href="/">Retour à l'application</a></div>
 </header>
 <main>
-  <p id="gate" class="card" hidden></p>
+  <div id="gate" class="card" hidden>
+    <p id="gateMsg"></p>
+    <form id="loginForm" hidden style="max-width:360px">
+      <label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="email" required />
+      <label for="lPass">Mot de passe</label><input id="lPass" type="password" autocomplete="current-password" required />
+      <p class="msg err" id="lErr" hidden></p>
+      <p><button class="primary" type="submit" id="lGo">Me connecter</button></p>
+    </form>
+  </div>
   <div id="panel" hidden>
     <p class="muted">Cette console montre les abonnements et l'usage, jamais le contenu des conversations.</p>
     <div class="tabs" id="tabs">
@@ -130,7 +138,7 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
     if (!r.ok) { var e = new Error(d.error || "error"); e.status = r.status; throw e; }
     return d;
   }
-  function gate(text) { var g = $("gate"); g.textContent = text; g.hidden = false; $("panel").hidden = true; }
+  function gate(text, login) { $("gateMsg").textContent = text; $("loginForm").hidden = !login; $("gate").hidden = false; $("panel").hidden = true; }
   function money(c, cur) { try { return new Intl.NumberFormat("fr", { style: "currency", currency: cur.toUpperCase() }).format(c / 100); } catch (e) { return (c / 100).toFixed(2) + " " + cur; } }
   function td(tr, text) { var c = document.createElement("td"); c.textContent = text; tr.appendChild(c); return c; }
   function msg(el, text, ok) { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); el.hidden = false; }
@@ -196,11 +204,34 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
   (async function () {
     try { cfg = await (await fetch("/api/config")).json(); } catch (e) {}
     if (!cfg.auth) return gate("Les comptes ne sont pas encore configurés sur ce site.");
-    if (!(await token())) return gate("Connecte-toi d'abord dans l'application avec ton compte administrateur, puis reviens ici.");
-    try { data = await api(); }
-    catch (err) { return gate(err.status === 403 ? "Ce compte n'a pas accès à l'administration." : "Impossible de charger l'administration."); }
-    $("gate").hidden = true; $("panel").hidden = false; render();
+    start();
   })();
+
+  async function start() {
+    if (!(await token())) return gate("Connecte-toi avec ton compte administrateur.", true);
+    try { data = await api(); }
+    catch (err) {
+      if (err.status === 401) { session = null; save("amie.session", null); return gate("Connecte-toi avec ton compte administrateur.", true); }
+      return gate(err.status === 403 ? "Ce compte n'a pas accès à l'administration." : "Impossible de charger l'administration.", err.status === 403);
+    }
+    $("gate").hidden = true; $("panel").hidden = false; render();
+  }
+  $("loginForm").addEventListener("submit", async function (e) {
+    e.preventDefault(); $("lGo").disabled = true; $("lErr").hidden = true;
+    try {
+      var r = await fetch(cfg.supabaseUrl + "/auth/v1/token?grant_type=password", {
+        method: "POST", headers: { apikey: cfg.anonKey, "content-type": "application/json" },
+        body: JSON.stringify({ email: $("lEmail").value.trim(), password: $("lPass").value })
+      });
+      var d = await r.json();
+      if (!r.ok) throw new Error("bad");
+      session = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000 };
+      save("amie.session", session);
+      $("lPass").value = "";
+      await start();
+    } catch (err) { msg($("lErr"), "Email ou mot de passe incorrect.", false); }
+    $("lGo").disabled = false;
+  });
 })();
 </script>
 </body>
