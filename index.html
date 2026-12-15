@@ -132,6 +132,23 @@
       <div class="row"><button class="primary" type="button" id="iClose"></button></div>
     </dialog>
 
+    <dialog id="remDlg" class="sheet" aria-label="Rappels">
+      <h2 id="rTitle"></h2>
+      <p id="rInfo" class="muted"></p>
+      <button class="ghost" type="button" id="rPush" style="width:100%"></button>
+      <div class="modes" id="rList"></div>
+      <form id="rForm" autocomplete="off">
+        <label><span id="rTextL"></span><input id="rText" type="text" maxlength="140" required /></label>
+        <label><span id="rTimeL"></span><input id="rTime" type="time" required /></label>
+        <label><span id="rRepL"></span><select id="rRep"></select></label>
+        <label id="rDateWrap"><span id="rDateL"></span><input id="rDate" type="date" /></label>
+        <div class="row">
+          <button class="primary" type="submit" id="rAdd"></button>
+          <button class="ghost" type="button" id="rClose"></button>
+        </div>
+      </form>
+    </dialog>
+
     <div class="toast" id="toast" role="status" hidden></div>
 
     <script src="/config.js"></script>

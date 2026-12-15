@@ -408,6 +408,8 @@ select {
 .sheet input[type="text"],
 .sheet input[type="password"],
 .sheet input[type="email"],
+.sheet input[type="time"],
+.sheet input[type="date"],
 .sheet select {
   display: block;
   width: 100%;
@@ -519,3 +521,8 @@ select {
 .pw input{padding-right:46px!important;width:100%}
 .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none!important;border:0!important;padding:6px!important;cursor:pointer;color:inherit;opacity:.7;line-height:0;border-radius:8px}
 .eye:hover,.eye[aria-pressed="true"]{opacity:1}
+
+#rForm{margin-top:14px}
+#rForm label{display:block;margin-top:8px}
+#rPush{margin-top:8px}
+#rList .mode-opt{cursor:default}

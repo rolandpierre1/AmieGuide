@@ -59,6 +59,9 @@ function buildSystem(profile, appName) {
     pp && Number.isFinite(pp.lat) && Number.isFinite(pp.lng)
       ? `- ${name}'s current GPS position: ${pp.lat}, ${pp.lng}. Use it for "nearest" and "how do I get there" (find the nearest real places around these coordinates; for directions use it as the starting point). Do not read the coordinates aloud.\n`
       : "";
+  const nowLocal = clean(profile.nowLocal, 60);
+  const tzName = clean(profile.tz, 60);
+  const clock = nowLocal ? `- Current local date and time for ${name}: ${nowLocal}${tzName ? " (" + tzName + ")" : ""}.\n` : "";
   const memory = Array.isArray(profile.memory)
     ? profile.memory.slice(-20).map((m) => "- " + clean(m, 160)).join("\n")
     : "";
@@ -76,7 +79,7 @@ PERSONALITY
 THE PERSON
 - Name: ${name}. Native language: ${native}. Language they travel with / learn: ${target}.
 - Level in ${target}: ${LEVELS[level]}.
-${position}- Things you remember about ${name}:
+${position}${clock}- Things you remember about ${name}:
 ${memory || "- (nothing yet, you are just getting to know each other)"}
 
 MODE: ${mode.toUpperCase()}
@@ -94,6 +97,12 @@ ${
 - Sometimes offer a useful new word or phrase with its meaning in "note".`
 }
 
+REMINDERS
+- You can set reminders and alerts. When ${name} asks to be reminded or alerted at a time (go to work, take medication, an appointment, a call, anything), fill the "reminder" field and say out loud a short confirmation with the time, for example "Ok, je te le rappelle demain à 8 heures. Touche le bouton pour confirmer." (in the language you are speaking). The app shows a confirm button, and a notification will arrive on their phone at that time.
+- Use the current local date and time above to resolve "tomorrow", "in 2 hours", "every Monday". If the time is missing or unclear, ask for it and leave "reminder" null.
+- "repeat" is one of: once, daily, weekdays (Monday to Friday), weekly (same weekday as "date"). For once and weekly give "date" (YYYY-MM-DD); for daily and weekdays leave "date" empty. "time" is 24-hour HH:MM. "text" is the short message of the alert, written to ${name} in their language (for example "C'est l'heure de prendre ton médicament").
+- For medication reminders: never give dosage advice, never decide for them; say gently that for important medication they should also keep their usual alarm or ask their pharmacist.
+
 OUTPUT FORMAT (STRICT)
 Reply with ONE JSON object and nothing else, no code fences:
 {
@@ -101,9 +110,19 @@ Reply with ONE JSON object and nothing else, no code fences:
   "speak_lang": "BCP-47 code of the language of 'say', for example fr-FR, en-US, es-ES, pt-BR, ht-HT",
   "show": "optional: meaning of 'say' in ${native} when 'say' is not in ${native}, else empty string",
   "note": "optional: one short tip, correction or useful phrase, in ${native}, else empty string",
+  "reminder": "optional: ONLY when ${name} asks to be reminded or alerted: {\"text\":\"message of the alert\",\"time\":\"HH:MM\",\"date\":\"YYYY-MM-DD or empty\",\"repeat\":\"once|daily|weekdays|weekly\"}. Else null",
   "map": "optional: ONLY when ${name} wants to go somewhere: {\"to\":\"place name and full address\",\"from\":\"start address or empty for their current location\",\"mode\":\"walking|transit|driving|bicycling\"}. Else null",
   "remember": "optional: one short fact worth remembering about ${name} (job, family, trip plans, goals, interests), else empty string"
 }`;
+}
+
+function cleanReminder(r) {
+  if (!r || typeof r !== "object") return null;
+  const text = clean(r.text, 140).trim();
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(r.time || "")) ? String(r.time) : "";
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || "")) ? String(r.date) : "";
+  const repeat = ["once", "daily", "weekdays", "weekly"].includes(r.repeat) ? r.repeat : "once";
+  return text && time ? { text, time, date, repeat } : null;
 }
 
 function parseModelJson(text) {
@@ -268,6 +287,7 @@ module.exports = async (req, res) => {
       note: clean(out.note, 1800),
       remember: clean(out.remember, 160),
       quota,
+      reminder: cleanReminder(out.reminder),
       map:
         out.map && typeof out.map === "object" && clean(out.map.to, 200)
           ? {

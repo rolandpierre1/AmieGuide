@@ -1,0 +1,56 @@
+const { env, sb } = require("./_lib");
+const T = require("./_time");
+
+let sender = null; // injectable pour les tests
+function getSender() {
+  if (sender) return sender;
+  const webpush = require("web-push"); // chargé seulement ici : le reste de l'app n'en dépend pas
+  webpush.setVapidDetails(env("VAPID_SUBJECT") || "mailto:support@amieguide.com", env("VAPID_PUBLIC_KEY"), env("VAPID_PRIVATE_KEY"));
+  sender = (sub, payload) => webpush.sendNotification(sub, payload, { TTL: 3600, urgency: "high" });
+  return sender;
+}
+
+const LATE_MS = 6 * 3600 * 1000;
+
+async function run() {
+  const now = Date.now();
+  const due = await sb("/rest/v1/reminders?active=eq.true&next_run=lte." + encodeURIComponent(new Date(now).toISOString()) + "&select=*&order=next_run.asc&limit=200");
+  let sent = 0;
+  for (const r of due || []) {
+    // On « réclame » le rappel : un seul passage peut l'envoyer, même si deux cron se chevauchent.
+    const nxt = T.nextRunMs(r, Math.max(now, Date.parse(r.next_run)));
+    const claim = await sb("/rest/v1/reminders?id=eq." + encodeURIComponent(r.id) + "&next_run=eq." + encodeURIComponent(r.next_run), {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: nxt ? { next_run: new Date(nxt).toISOString(), last_sent: new Date(now).toISOString() } : { active: false, last_sent: new Date(now).toISOString() },
+    });
+    if (!claim || !claim.length) continue;
+    if (now - Date.parse(r.next_run) > LATE_MS) continue; // trop en retard : on saute sans déranger la personne
+    const subs = await sb("/rest/v1/push_subscriptions?user_id=eq." + encodeURIComponent(r.user_id) + "&select=*");
+    const payload = JSON.stringify({ title: "Amie", body: r.text, tag: "r-" + r.id, url: "/?r=" + encodeURIComponent(r.text) });
+    for (const s of subs || []) {
+      try {
+        await getSender()({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload);
+        sent++;
+      } catch (e) {
+        if (e && (e.statusCode === 404 || e.statusCode === 410)) {
+          await sb("/rest/v1/push_subscriptions?id=eq." + encodeURIComponent(s.id), { method: "DELETE", headers: { Prefer: "return=minimal" } }).catch(() => {});
+        }
+      }
+    }
+  }
+  return { due: (due || []).length, sent };
+}
+
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const secret = env("CRON_SECRET");
+  const given = String(req.headers.authorization || "").replace(/^Bearer /i, "");
+  if (!secret || given !== secret) return res.status(401).json({ error: "auth" });
+  try {
+    res.status(200).json(await run());
+  } catch {
+    res.status(500).json({ error: "server" });
+  }
+};
+module.exports._setSender = (fn) => (sender = fn);

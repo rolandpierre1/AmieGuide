@@ -58,6 +58,29 @@
       learn: "Apprendre",
       travel: "Voyage",
       accountDown: "Compte indisponible pour le moment",
+      remTitle: "Mes rappels",
+      remInfo: "Amie t'envoie une notification à l'heure choisie : travail, médicaments, rendez-vous. Dis-lui simplement « rappelle-moi… », ou ajoute un rappel ici.",
+      remPushOff: "🔔 Activer les alertes sur cet appareil",
+      remPushOn: "🔔 Alertes activées sur cet appareil",
+      remNone: "Aucun rappel pour l'instant.",
+      remText: "Message du rappel",
+      remTime: "Heure",
+      remRepeat: "Répéter",
+      remDate: "Date",
+      remAdd: "Ajouter le rappel",
+      remDelete: "Supprimer",
+      remSaved: "✓ Rappel enregistré",
+      remConfirm: "⏰ Confirmer le rappel",
+      remLimit: "Tu as atteint la limite de rappels. Supprime-en un ou abonne-toi pour en avoir plus.",
+      remPast: "Cette heure est déjà passée.",
+      remFail: "Le rappel n'a pas pu être enregistré. Réessaie.",
+      remNoPush: "Les alertes ne sont pas disponibles ici. Sur iPhone, installe d'abord l'app sur l'écran d'accueil (Partager, puis « Sur l'écran d'accueil »), puis rouvre-la depuis l'icône.",
+      remDenied: "Les alertes sont bloquées. Autorise les notifications pour AmieGuide dans les réglages du navigateur.",
+      repOnce: "une fois",
+      repDaily: "tous les jours",
+      repWeekdays: "du lundi au vendredi",
+      repWeekly: "chaque semaine",
+      remFrom: "Rappel : ",
       install: "📲 Installer l'app AmieGuide",
       installTitle: "Installer AmieGuide",
       installIos: "Sur iPhone et iPad : ouvre amieguide.com dans Safari, touche le bouton Partager (le carré avec une flèche vers le haut), puis « Sur l'écran d'accueil ».",
@@ -115,6 +138,7 @@
         study: ["📚", "Études et devoirs", "Expliquer, réviser, s'entraîner"],
         learn: ["🎓", "Apprendre une langue", "Conversation et corrections douces"],
         travel: ["🧳", "Voyage et traduction", "Je traduis pour toi en direct"],
+        reminders: ["⏰", "Mes rappels", "Alertes : travail, médicaments, rendez-vous"],
         subscribe: ["⭐", "Abonner", "Abonnement mensuel, questions illimitées"],
       },
       other: "L'autre personne parle",
@@ -156,6 +180,29 @@
       learn: "Learn",
       travel: "Travel",
       accountDown: "Account unavailable right now",
+      remTitle: "My reminders",
+      remInfo: "Amie sends you a notification at the time you choose: work, medication, appointments. Just say \"remind me...\", or add a reminder here.",
+      remPushOff: "🔔 Turn on alerts on this device",
+      remPushOn: "🔔 Alerts are on for this device",
+      remNone: "No reminders yet.",
+      remText: "Reminder message",
+      remTime: "Time",
+      remRepeat: "Repeat",
+      remDate: "Date",
+      remAdd: "Add reminder",
+      remDelete: "Delete",
+      remSaved: "✓ Reminder saved",
+      remConfirm: "⏰ Confirm reminder",
+      remLimit: "You reached the reminder limit. Delete one or subscribe to get more.",
+      remPast: "That time has already passed.",
+      remFail: "The reminder could not be saved. Try again.",
+      remNoPush: "Alerts are not available here. On iPhone, first install the app on your home screen (Share, then \"Add to Home Screen\"), then reopen it from the icon.",
+      remDenied: "Alerts are blocked. Allow notifications for AmieGuide in your browser settings.",
+      repOnce: "once",
+      repDaily: "every day",
+      repWeekdays: "Monday to Friday",
+      repWeekly: "every week",
+      remFrom: "Reminder: ",
       install: "📲 Install the AmieGuide app",
       installTitle: "Install AmieGuide",
       installIos: "On iPhone and iPad: open amieguide.com in Safari, tap the Share button (the square with an arrow pointing up), then \"Add to Home Screen\".",
@@ -213,6 +260,7 @@
         study: ["📚", "Study and homework", "Explain, revise, practise"],
         learn: ["🎓", "Learn a language", "Conversation and gentle corrections"],
         travel: ["🧳", "Travel and translate", "I translate live for you"],
+        reminders: ["⏰", "My reminders", "Alerts: work, medication, appointments"],
         subscribe: ["⭐", "Subscribe", "Monthly plan, unlimited questions"],
       },
       other: "The other person speaks",
@@ -343,6 +391,23 @@
       note.textContent = item.note;
       el.appendChild(note);
     }
+    if (item.reminder && cfg.auth) {
+      const rb = document.createElement("button");
+      rb.type = "button";
+      rb.className = "replay route";
+      rb.textContent = t("remConfirm") + " (" + item.reminder.time + ", " + repLabel(item.reminder.repeat) + ")";
+      rb.addEventListener("click", async () => {
+        rb.disabled = true;
+        const ok = await saveReminder(item.reminder);
+        if (ok) {
+          item.reminder = null;
+          item.reminderSaved = true;
+          save();
+          rb.replaceWith(savedTag());
+        } else rb.disabled = false;
+      });
+      el.appendChild(rb);
+    } else if (item.reminderSaved) el.appendChild(savedTag());
     if (item.map && item.map.to) {
       const a = document.createElement("a");
       a.className = "replay route";
@@ -575,6 +640,8 @@
         mode: profile.mode,
         memory,
         position: pos,
+        tz: localTz(),
+        nowLocal: nowLocalText(),
       },
       messages: history.slice(-14),
     };
@@ -658,6 +725,210 @@
   $("installBtn").addEventListener("click", doInstall);
   $("sInstall").addEventListener("click", doInstall);
   $("iClose").addEventListener("click", () => $("install").close());
+
+  /* ------------------------------------------------------------------ */
+  /* Rappels et notifications                                            */
+  /* ------------------------------------------------------------------ */
+
+  const localTz = () => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    } catch {
+      return "UTC";
+    }
+  };
+  function nowLocalText() {
+    try {
+      const d = new Date();
+      const date = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+      const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+      const wd = new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(d);
+      return `${date} ${time}, ${wd}`;
+    } catch {
+      return "";
+    }
+  }
+  const repLabel = (r) => t({ once: "repOnce", daily: "repDaily", weekdays: "repWeekdays", weekly: "repWeekly" }[r] || "repOnce");
+  function savedTag() {
+    const d = document.createElement("div");
+    d.className = "sub";
+    d.textContent = t("remSaved");
+    return d;
+  }
+
+  const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const urlB64 = (b64) => {
+    const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+    const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  };
+
+  async function pushState() {
+    if (!pushSupported() || !cfg.vapidKey) return "unsupported";
+    if (Notification.permission === "denied") return "denied";
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      return sub && Notification.permission === "granted" ? "on" : "off";
+    } catch {
+      return "off";
+    }
+  }
+
+  /* Demande l'autorisation et enregistre l'appareil. Retourne true si les alertes marchent. */
+  async function enablePush() {
+    if (!pushSupported() || !cfg.vapidKey) {
+      toast(t("remNoPush"));
+      return false;
+    }
+    try {
+      const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      if (perm !== "granted") {
+        toast(t("remDenied"));
+        return false;
+      }
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(cfg.vapidKey) });
+      const j = sub.toJSON();
+      const r = await authedFetch("/api/push", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ endpoint: j.endpoint, keys: j.keys }),
+      });
+      if (!r.ok) throw new Error("push");
+      return true;
+    } catch {
+      toast(t("remNoPush"));
+      return false;
+    }
+  }
+
+  async function saveReminder(rem) {
+    if ((await pushState()) !== "on" && !(await enablePush())) return false;
+    try {
+      const r = await authedFetch("/api/reminders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: rem.text, time: rem.time, date: rem.date || "", repeat: rem.repeat, tz: localTz() }),
+      });
+      if (r.ok) return true;
+      const d = await r.json().catch(() => ({}));
+      toast(d.error === "limit" ? t("remLimit") : d.error === "in_the_past" ? t("remPast") : t("remFail"));
+    } catch {
+      toast(t("remFail"));
+    }
+    return false;
+  }
+
+  async function renderReminders() {
+    const list = $("rList");
+    list.textContent = "";
+    let rows = [];
+    try {
+      const r = await authedFetch("/api/reminders");
+      rows = (await r.json()).reminders || [];
+    } catch {
+      /* liste vide */
+    }
+    if (!rows.length) {
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent = t("remNone");
+      list.appendChild(p);
+    }
+    for (const rem of rows) {
+      const row = document.createElement("div");
+      row.className = "mode-opt";
+      row.innerHTML = '<span class="mi">⏰</span><span style="flex:1"><b></b><small></small></span><button type="button" class="ghost" style="padding:6px 10px"></button>';
+      row.querySelector("b").textContent = rem.text;
+      const showDate = rem.repeat === "once" || rem.repeat === "weekly";
+      row.querySelector("small").textContent = rem.time + " · " + repLabel(rem.repeat) + (showDate && rem.date ? " · " + rem.date : "");
+      const del = row.querySelector("button");
+      del.textContent = t("remDelete");
+      del.addEventListener("click", async () => {
+        del.disabled = true;
+        try {
+          await authedFetch("/api/reminders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "delete", id: rem.id }) });
+        } catch {
+          /* on recharge */
+        }
+        renderReminders();
+      });
+      list.appendChild(row);
+    }
+  }
+
+  async function refreshPushBtn() {
+    const st = await pushState();
+    $("rPush").textContent = st === "on" ? t("remPushOn") : t("remPushOff");
+    $("rPush").disabled = st === "on";
+  }
+
+  function syncDateField() {
+    const needs = $("rRep").value === "once" || $("rRep").value === "weekly";
+    $("rDateWrap").hidden = !needs;
+    if (needs && !$("rDate").value) $("rDate").value = new Intl.DateTimeFormat("en-CA").format(new Date());
+  }
+
+  function openReminders() {
+    $("rTitle").textContent = t("remTitle");
+    $("rInfo").textContent = t("remInfo");
+    $("rTextL").textContent = t("remText");
+    $("rTimeL").textContent = t("remTime");
+    $("rRepL").textContent = t("remRepeat");
+    $("rDateL").textContent = t("remDate");
+    $("rAdd").textContent = t("remAdd");
+    $("rClose").textContent = t("close");
+    const sel = $("rRep");
+    const keep = sel.value || "daily";
+    sel.textContent = "";
+    for (const k of ["once", "daily", "weekdays", "weekly"]) {
+      const o = document.createElement("option");
+      o.value = k;
+      o.textContent = repLabel(k);
+      sel.appendChild(o);
+    }
+    sel.value = keep;
+    syncDateField();
+    refreshPushBtn();
+    renderReminders();
+    if (!$("remDlg").open) $("remDlg").showModal();
+  }
+
+  $("rRep").addEventListener("change", syncDateField);
+  $("rClose").addEventListener("click", () => $("remDlg").close());
+  $("rPush").addEventListener("click", async () => {
+    await enablePush();
+    refreshPushBtn();
+  });
+  $("rForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("rAdd").disabled = true;
+    const ok = await saveReminder({
+      text: $("rText").value.trim(),
+      time: $("rTime").value,
+      repeat: $("rRep").value,
+      date: $("rDateWrap").hidden ? "" : $("rDate").value,
+    });
+    $("rAdd").disabled = false;
+    if (ok) {
+      $("rText").value = "";
+      renderReminders();
+      refreshPushBtn();
+    }
+  });
+
+  // Une notification touchée ouvre l'app avec ?r=… : Amie le dit à voix haute.
+  function handleReminderOpen() {
+    const rtxt = new URLSearchParams(location.search).get("r");
+    if (!rtxt) return;
+    window.history.replaceState(null, "", location.pathname);
+    const text = t("remFrom") + rtxt.slice(0, 160);
+    const lang = normLang(uiLang === "fr" ? "fr-FR" : "en-US");
+    addMsg("her", text, { lang });
+    speak(text, lang);
+  }
 
   /* ------------------------------------------------------------------ */
   /* Compte, questions gratuites, abonnement                             */
@@ -976,7 +1247,7 @@ function wireEye(btnId, inputId) {
     if (res.remember) addMemory(res.remember);
 
     const lang = normLang(res.speak_lang);
-    addMsg("her", res.say, { sub: res.show || "", note: res.note || "", lang, map: res.map || null });
+    addMsg("her", res.say, { sub: res.show || "", note: res.note || "", lang, map: res.map || null, reminder: res.reminder || null });
 
     setState("speaking");
     await speak(res.say, lang);
@@ -1176,7 +1447,7 @@ function wireEye(btnId, inputId) {
     const list = $("modeList");
     list.textContent = "";
     for (const id of Object.keys(TEXT[uiLang].modes)) {
-      if (id === "subscribe" && !cfg.auth) continue;
+      if ((id === "subscribe" || id === "reminders") && !cfg.auth) continue;
       const [icon, name, desc] = TEXT[uiLang].modes[id];
       const b = document.createElement("button");
       b.type = "button";
@@ -1188,6 +1459,7 @@ function wireEye(btnId, inputId) {
       b.addEventListener("click", () => {
         $("modes").close();
         if (id === "subscribe") return openPlans();
+        if (id === "reminders") return openReminders();
         if (profile.mode === id) return;
         cancelAll();
         profile.mode = id;
@@ -1256,22 +1528,23 @@ $("micLangBtn").addEventListener("click", () => {
     if (hash.get("type") === "recovery" && hash.get("access_token")) {
       recoveryToken = hash.get("access_token");
       setSession({ access_token: recoveryToken, refresh_token: hash.get("refresh_token"), expires_in: Number(hash.get("expires_in")) || 3600 });
-      history.replaceState(null, "", location.pathname);
+      window.history.replaceState(null, "", location.pathname);
       return openAuth("reset");
     }
     // Lien de confirmation d'email : il connecte directement la personne.
     if (hash.get("access_token") && hash.get("type") !== "recovery") {
       setSession({ access_token: hash.get("access_token"), refresh_token: hash.get("refresh_token"), expires_in: Number(hash.get("expires_in")) || 3600 });
-      history.replaceState(null, "", location.pathname);
+      window.history.replaceState(null, "", location.pathname);
     }
     if (!(await getToken())) return openAuth(profile ? "login" : "signup");
     if (!(await loadMe())) return openAuth("login");
     if (new URLSearchParams(location.search).get("paid") === "1") {
       toast(t("paidOk"));
-      history.replaceState(null, "", location.pathname);
+      window.history.replaceState(null, "", location.pathname);
       setTimeout(loadMe, 4000); // le temps que Stripe prévienne le serveur
     }
     if (!profile) openWelcome();
+    else handleReminderOpen();
   }
   boot();
 })();
