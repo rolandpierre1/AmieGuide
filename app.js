@@ -1177,6 +1177,11 @@ $("micLangBtn").addEventListener("click", () => {
       history.replaceState(null, "", location.pathname);
       return openAuth("reset");
     }
+    // Lien de confirmation d'email : il connecte directement la personne.
+    if (hash.get("access_token") && hash.get("type") !== "recovery") {
+      setSession({ access_token: hash.get("access_token"), refresh_token: hash.get("refresh_token"), expires_in: Number(hash.get("expires_in")) || 3600 });
+      history.replaceState(null, "", location.pathname);
+    }
     if (!(await getToken())) return openAuth(profile ? "login" : "signup");
     if (!(await loadMe())) return openAuth("login");
     if (new URLSearchParams(location.search).get("paid") === "1") {

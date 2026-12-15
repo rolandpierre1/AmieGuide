@@ -24,7 +24,13 @@ async function sb(path, opt = {}) {
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
   const r = await fetch(baseUrl() + path, {
     method: opt.method || "GET",
-    headers: { apikey: key, Authorization: "Bearer " + key, "content-type": "application/json", ...(opt.headers || {}) },
+    // Les nouvelles clés « sb_secret_… » ne sont pas des jetons : elles vont seulement dans apikey.
+    headers: {
+      apikey: key,
+      ...(key.startsWith("sb_") ? {} : { Authorization: "Bearer " + key }),
+      "content-type": "application/json",
+      ...(opt.headers || {}),
+    },
     body: opt.body === undefined ? undefined : JSON.stringify(opt.body),
   });
   const text = await r.text();

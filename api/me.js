@@ -17,7 +17,8 @@ module.exports = async (req, res) => {
         : null,
       is_admin: isAdmin(user),
     });
-  } catch {
-    res.status(500).json({ error: "server" });
+  } catch (e) {
+    const d = e && e.detail;
+    res.status(500).json({ error: "server", status: e && e.status, hint: String((d && (d.message || d.hint || d.error)) || (e && e.message) || "").slice(0, 160) });
   }
 };
