@@ -27,7 +27,7 @@ async function run() {
     if (!claim || !claim.length) continue;
     if (now - Date.parse(r.next_run) > LATE_MS) continue; // trop en retard : on saute sans déranger la personne
     const subs = await sb("/rest/v1/push_subscriptions?user_id=eq." + encodeURIComponent(r.user_id) + "&select=*");
-    const payload = JSON.stringify({ title: "Amie", body: r.text, tag: "r-" + r.id, url: "/?r=" + encodeURIComponent(r.text) });
+    const payload = JSON.stringify({ title: "Amie", body: r.text, tag: "r-" + r.id, url: "/app?r=" + encodeURIComponent(r.text) });
     for (const s of subs || []) {
       try {
         await getSender()({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload);

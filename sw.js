@@ -1,7 +1,7 @@
 /* Service worker minimal : l'app s'ouvre même avec un réseau faible.
  * Les appels /api/ ne sont jamais mis en cache. */
-const CACHE = "amie-v3";
-const SHELL = ["/", "/styles.css", "/app.js", "/config.js", "/manifest.webmanifest", "/icons/icon.svg"];
+const CACHE = "amie-v4";
+const SHELL = ["/", "/app", "/styles.css", "/app.js", "/config.js", "/manifest.webmanifest", "/icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

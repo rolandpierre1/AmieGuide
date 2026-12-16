@@ -18,7 +18,7 @@ module.exports = async (req, res) => {
     if (b.action === "test") {
       const subs = (await sb("/rest/v1/push_subscriptions?user_id=eq." + encodeURIComponent(user.id) + "&select=*")) || [];
       if (!subs.length) return res.status(200).json({ ok: false, reason: "no_device" });
-      const payload = JSON.stringify({ title: "Amie", body: "Test : les alertes marchent ✅", tag: "test", url: "/" });
+      const payload = JSON.stringify({ title: "Amie", body: "Test : les alertes marchent ✅", tag: "test", url: "/app" });
       let sent = 0;
       let reason = "";
       for (const s of subs) {
