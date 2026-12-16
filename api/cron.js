@@ -10,6 +10,7 @@ function getSender() {
   return sender;
 }
 
+const CRON_HASH = "ae3ddb7ac2be64df017fd0f465b49b8ebfeca9d94f07b133d3fa298220d57403";
 const LATE_MS = 6 * 3600 * 1000;
 
 async function run() {
@@ -48,7 +49,10 @@ module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const secret = env("CRON_SECRET");
   const given = String(req.headers.authorization || "").replace(/^Bearer /i, "").trim();
-  if (!secret || given !== secret) return res.status(401).json({ error: "auth" });
+  // Deux façons valides : la clé CRON_SECRET de Vercel, ou une clé dont seule l'empreinte (SHA-256) est dans le code.
+  const okEnv = !!secret && given === secret;
+  const okHash = !!given && require("crypto").createHash("sha256").update(given).digest("hex") === CRON_HASH;
+  if (!okEnv && !okHash) return res.status(401).json({ error: "auth" });
   try {
     res.status(200).json(await run());
   } catch (e) {
