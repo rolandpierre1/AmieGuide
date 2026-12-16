@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.amieguide.app",
+      "sha256_cert_fingerprints": [
+        "58:6A:B1:45:9B:36:DA:F7:8B:72:10:4F:76:28:0E:15:BD:6D:A8:7B:D4:5E:89:AA:CA:F5:B5:EC:81:EB:F7:6B"
+      ]
+    }
+  }
+]
