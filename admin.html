@@ -60,6 +60,7 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
       <button data-t="over" class="on">Aperçu</button>
       <button data-t="plans">Abonnements</button>
       <button data-t="users">Clients</button>
+      <button data-t="site">Contenu du site</button>
     </div>
 
     <section id="t-over">
@@ -102,12 +103,35 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
       <div class="card wrap"><table><thead><tr><th>Nom</th><th>Prix</th><th>État</th><th>Stripe</th><th></th></tr></thead><tbody id="planRows"></tbody></table></div>
     </section>
 
+
+    <section id="t-site" hidden>
+      <div class="card">
+        <h2 style="margin-top:0">Pages du site</h2>
+        <p class="muted">Clique pour voir chaque page telle que les clients la voient.</p>
+        <p id="siteLinks" style="display:flex;gap:10px;flex-wrap:wrap"></p>
+      </div>
+      <div class="card">
+        <h2 style="margin-top:0">Textes de la page d'accueil</h2>
+        <p class="muted">Choisis une langue, modifie un texte, puis Enregistrer. Un texte laissé tel quel garde la version d'origine. Tu peux utiliser <b>gras</b> avec &lt;b&gt;...&lt;/b&gt; et un saut de ligne avec &lt;br&gt;.</p>
+        <label for="sLang">Langue</label>
+        <select id="sLang"></select>
+        <div id="sFields"></div>
+        <p class="msg" id="sMsg" hidden></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <button class="primary" type="button" id="sSave">Enregistrer</button>
+          <button type="button" id="sReset">Rétablir les textes d'origine (cette langue)</button>
+          <a href="/" target="_blank" rel="noopener" style="align-self:center">Voir la page d'accueil</a>
+        </div>
+      </div>
+    </section>
+
     <section id="t-users" hidden>
       <p class="msg" id="usrMsg" hidden></p>
       <div class="card wrap"><table><thead><tr><th>Email</th><th>Questions gratuites utilisées</th><th>Abonnement</th><th>Créé le</th><th>Actions</th></tr></thead><tbody id="userRows"></tbody></table></div>
     </section>
   </div>
 </main>
+<script src="/lp-texts.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -202,9 +226,43 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
 
   $("tabs").addEventListener("click", function (e) {
     var t = e.target.getAttribute && e.target.getAttribute("data-t"); if (!t) return;
-    ["over", "plans", "users"].forEach(function (k) { $("t-" + k).hidden = k !== t; });
+    ["over", "plans", "users", "site"].forEach(function (k) { $("t-" + k).hidden = k !== t; });
     Array.prototype.forEach.call($("tabs").children, function (b) { b.className = b.getAttribute("data-t") === t ? "on" : ""; });
   });
+
+  /* ---- Contenu du site ---- */
+  var LANG_NAMES = { fr: "Français", en: "English", es: "Español", zh: "中文", ar: "العربية", it: "Italiano", pt: "Português", de: "Deutsch", ht: "Kreyòl ayisyen", ru: "Русский", ja: "日本語", ko: "한국어", hi: "हिन्दी" };
+  var KEY_LABELS = { login: "Bouton Se connecter", h1: "Grand titre", lead: "Phrase sous le titre", start: "Bouton Commencer", note: "Petite note sous le bouton", h2a: "Titre des modes", suba: "Sous-titre des modes",
+    gt: "Guide touristique : titre", gp: "Guide touristique : texte", rt: "Rappels : titre", rp: "Rappels : texte", at: "Aide au quotidien : titre", ap: "Aide au quotidien : texte", ct: "Cuisine : titre", cp: "Cuisine : texte",
+    lt: "Langue : titre", lp: "Langue : texte", tt: "Voyage et traduction : titre", tp: "Voyage et traduction : texte", et: "Écoute : titre", ep: "Écoute : texte", st: "Études : titre", sp: "Études : texte",
+    h2b: "Titre Comment ça marche", subb: "Sous-titre Comment ça marche", s1: "Étape 1", s2: "Étape 2", s3: "Étape 3", h2c: "Titre de l'abonnement", subc: "Sous-titre de l'abonnement", p1: "Avantage 1", p2: "Avantage 2", p3: "Avantage 3",
+    try: "Bouton Essayer", talk: "Bouton du bas", mo: "Fin du prix (par mois)", f1: "Pied de page : avertissement IA", f2: "Pied de page : rappels", f3: "Pied de page : adresse", f4: "Pied de page : liens légaux", title: "Titre de l'onglet / Google", desc: "Description pour Google" };
+  var PAGES = [["Accueil", "/"], ["Application", "/app"], ["Installer", "/install"], ["Mentions légales", "/mentions-legales"], ["Confidentialité", "/confidentialite"], ["Contact", "/contact"]];
+  (function () {
+    PAGES.forEach(function (p) { var a = document.createElement("a"); a.href = p[1]; a.target = "_blank"; a.rel = "noopener"; a.textContent = p[0] + " ↗"; a.className = "btn"; a.style.cssText = "padding:8px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none"; $("siteLinks").appendChild(a); });
+    var sl = $("sLang"); Object.keys(LANG_NAMES).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = LANG_NAMES[k]; sl.appendChild(o); });
+  })();
+  function drawFields() {
+    var lang = $("sLang").value, base = (window.LP_T || {})[lang] || {}, over = (data && data.site_texts && data.site_texts[lang]) || {};
+    var box = $("sFields"); box.textContent = "";
+    Object.keys(KEY_LABELS).forEach(function (k) {
+      var wrap = document.createElement("div"); wrap.style.marginTop = "12px";
+      var l = document.createElement("label"); l.textContent = KEY_LABELS[k] + (over[k] != null ? " (modifié)" : ""); l.htmlFor = "sf_" + k;
+      var t = document.createElement("textarea"); t.id = "sf_" + k; t.rows = (base[k] || "").length > 90 ? 3 : 2; t.style.width = "100%"; t.value = over[k] != null ? over[k] : (base[k] || ""); t.setAttribute("data-k", k);
+      if (lang === "ar") t.dir = "rtl";
+      wrap.appendChild(l); wrap.appendChild(t); box.appendChild(wrap);
+    });
+  }
+  $("sLang").onchange = function () { $("sMsg").hidden = true; drawFields(); };
+  async function saveSite(reset) {
+    var lang = $("sLang").value, base = (window.LP_T || {})[lang] || {}, texts = {};
+    if (!reset) Array.prototype.forEach.call($("sFields").querySelectorAll("textarea"), function (t) { var k = t.getAttribute("data-k"); if (t.value.trim() && t.value !== (base[k] || "")) texts[k] = t.value; });
+    if (reset && !window.confirm("Rétablir les textes d'origine pour " + LANG_NAMES[lang] + " ?")) return;
+    try { var d = await api({ action: "save_texts", lang: lang, texts: texts }); data.site_texts = d.site_texts; drawFields(); msg($("sMsg"), reset ? "Textes d'origine rétablis." : "Enregistré. La page d'accueil est à jour dans quelques secondes.", true); }
+    catch (err) { msg($("sMsg"), "Impossible d'enregistrer (" + err.message + ").", false); }
+  }
+  $("sSave").onclick = function () { saveSite(false); };
+  $("sReset").onclick = function () { saveSite(true); };
   $("planReset").onclick = resetForm;
   $("planForm").addEventListener("submit", async function (e) {
     e.preventDefault(); $("planSave").disabled = true;
@@ -234,7 +292,7 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
       if (err.status === 401) { session = null; save("amie.session", null); return gate("Connecte-toi avec ton compte administrateur.", true); }
       return gate(err.status === 403 ? "Ce compte n'a pas accès à l'administration." : "Impossible de charger l'administration.", err.status === 403);
     }
-    $("gate").hidden = true; $("panel").hidden = false; render();
+    $("gate").hidden = true; $("panel").hidden = false; render(); drawFields();
   }
 function wireEye(btnId, inputId) {
     var b = document.getElementById(btnId), i = document.getElementById(inputId);

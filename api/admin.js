@@ -2,6 +2,13 @@ const { env, bodyOf, sb, getUser, isAdmin, freeLimit, subActive, stripeApi } = r
 
 const CURRENCIES = ["usd", "cad", "eur", "gbp"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const LANGS = ["fr", "en", "es", "zh", "ar", "it", "pt", "de", "ht", "ru", "ja", "ko", "hi"];
+const TEXT_KEYS = "login,h1,lead,start,note,h2a,suba,gt,gp,rt,rp,at,ap,ct,cp,lt,lp,tt,tp,et,ep,st,sp,h2b,subb,s1,s2,s3,h2c,subc,p1,p2,p3,try,talk,f1,f2,f3,f4,title,desc,mo".split(",");
+/* Un texte du site : on n'accepte que <b>, <strong>, <br> et des liens internes ; tout le reste est neutralisé. */
+function cleanText(v) {
+  const t = str(v, 900);
+  return t.replace(/<(?!\/?(?:b|strong)>|br ?\/?>|a href="\/[^"<>]*">|\/a>)/gi, "&lt;");
+}
 const str = (v, n) => String(v == null ? "" : v).slice(0, n);
 
 async function resetFree(id) {
@@ -37,13 +44,43 @@ async function deleteUser(id, admin) {
   if (!r.ok && r.status !== 404) throw Object.assign(new Error("auth_delete_failed"), { status: 502 });
 }
 
+async function saveTexts(lang, texts) {
+  if (!LANGS.includes(lang)) throw Object.assign(new Error("bad_lang"), { status: 400 });
+  const r = await sb("/rest/v1/app_settings?key=eq.site_texts&select=value");
+  let all = {};
+  try {
+    all = JSON.parse((r && r[0] && r[0].value) || "{}") || {};
+  } catch {
+    all = {};
+  }
+  const clean = {};
+  Object.keys(texts && typeof texts === "object" ? texts : {}).forEach((k) => {
+    if (TEXT_KEYS.includes(k) && typeof texts[k] === "string" && texts[k].trim()) clean[k] = cleanText(texts[k]);
+  });
+  if (Object.keys(clean).length) all[lang] = clean;
+  else delete all[lang];
+  await sb("/rest/v1/app_settings?on_conflict=key", {
+    method: "POST",
+    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: { key: "site_texts", value: JSON.stringify(all) },
+  });
+  return all;
+}
+
 async function overview() {
-  const [plans, usage, subs, limit] = await Promise.all([
+  const [plans, usage, subs, limit, st] = await Promise.all([
     sb("/rest/v1/plans?select=*&order=sort.asc,price_cents.asc"),
     sb("/rest/v1/usage?select=user_id,email,free_used,created_at&order=created_at.desc&limit=300"),
     sb("/rest/v1/subscriptions?select=user_id,status,plan_name,current_period_end"),
     freeLimit(),
+    sb("/rest/v1/app_settings?key=eq.site_texts&select=value").catch(() => []),
   ]);
+  let siteTexts = {};
+  try {
+    siteTexts = JSON.parse((st && st[0] && st[0].value) || "{}") || {};
+  } catch {
+    siteTexts = {};
+  }
   const subBy = {};
   (subs || []).forEach((s) => (subBy[s.user_id] = s));
   const users = (usage || []).map((u) => {
@@ -63,6 +100,7 @@ async function overview() {
     stripe: !!env("STRIPE_SECRET_KEY"),
     stats: { users: users.length, subscribed: users.filter((u) => u.active).length },
     plans: plans || [],
+    site_texts: siteTexts,
     users,
   };
 }
@@ -148,6 +186,10 @@ module.exports = async (req, res) => {
     if (b.action === "save_plan") {
       const plan = await savePlan(b.plan || {});
       return res.status(200).json({ plan });
+    }
+    if (b.action === "save_texts") {
+      const all = await saveTexts(String(b.lang || ""), b.texts);
+      return res.status(200).json({ site_texts: all });
     }
     if (b.action === "reset_free") {
       await resetFree(String(b.id || ""));
