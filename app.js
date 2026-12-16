@@ -64,6 +64,8 @@
       remPushOn: "🔔 Alertes activées sur cet appareil",
       remNone: "Aucun rappel pour l'instant.",
       remAlarm: "⏰ Ajouter une vraie alarme (Horloge)",
+      remAlarmOpt: "⏰ Sonner aussi comme un réveil (Horloge du téléphone)",
+      remAlarmSet: "⏰ Réveil réglé à ",
       remStop: "Arrêter",
       remRinging: "Rappel",
       remTest: "Envoyer une notification test",
@@ -196,6 +198,8 @@
       remPushOn: "🔔 Alerts are on for this device",
       remNone: "No reminders yet.",
       remAlarm: "⏰ Add a real alarm (Clock app)",
+      remAlarmOpt: "⏰ Also ring like an alarm clock (phone Clock app)",
+      remAlarmSet: "⏰ Alarm set for ",
       remStop: "Stop",
       remRinging: "Reminder",
       remTest: "Send a test notification",
@@ -785,7 +789,7 @@
   // Ouvre l'application Horloge du téléphone avec l'alarme déjà préparée (vraie sonnerie de réveil).
   function alarmUrl(rem) {
     const [h, m] = String(rem.time || "08:00").split(":").map(Number);
-    return "intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=" + h + ";i.android.intent.extra.alarm.MINUTES=" + m + ";S.android.intent.extra.alarm.MESSAGE=" + encodeURIComponent(rem.text || "Amie") + ";end";
+    return "intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=" + h + ";i.android.intent.extra.alarm.MINUTES=" + m + ";B.android.intent.extra.alarm.SKIP_UI=true;S.android.intent.extra.alarm.MESSAGE=" + encodeURIComponent(rem.text || "Amie") + ";end";
   }
   function alarmButton(rem) {
     const b = document.createElement("button");
@@ -910,6 +914,31 @@
     }
   }
 
+  /* Vraie sonnerie de réveil : sur Android, on règle aussi l'Horloge du téléphone (prochaine échéance, dans les 24 h). */
+  function alarmWanted() {
+    return isAndroid && store.get("amie.alarm", true) !== false;
+  }
+  function realAlarm(rem) {
+    try {
+      if (!alarmWanted() || !/^\d{1,2}:\d{2}$/.test(String(rem.time || ""))) return;
+      const [h, m] = rem.time.split(":").map(Number);
+      const now = new Date();
+      let at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
+      if (rem.repeat === "once" && rem.date) {
+        const [y, mo, d] = rem.date.split("-").map(Number);
+        at = new Date(y, mo - 1, d, h, m, 0);
+      } else if (at <= now) at = new Date(at.getTime() + 86400000);
+      const delta = at - now;
+      if (delta <= 0 || delta > 86400000) return; // l'Horloge ne règle que la prochaine fois (dans les 24 h)
+      toast(t("remAlarmSet") + rem.time);
+      setTimeout(() => {
+        (window.__amieAlarm || ((u) => (window.location.href = u)))(alarmUrl(rem));
+      }, 700);
+    } catch {
+      /* sans gravité : la notification reste */
+    }
+  }
+
   async function saveReminder(rem) {
     if ((await pushState()) !== "on" && !(await enablePush())) return false;
     try {
@@ -918,7 +947,10 @@
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ text: rem.text, time: rem.time, date: rem.date || "", repeat: rem.repeat, tz: localTz() }),
       });
-      if (r.ok) return true;
+      if (r.ok) {
+        realAlarm(rem);
+        return true;
+      }
       const d = await r.json().catch(() => ({}));
       toast(d.error === "limit" ? t("remLimit") : d.error === "in_the_past" ? t("remPast") : t("remFail"));
     } catch {
@@ -980,6 +1012,9 @@
   function openReminders() {
     $("rTitle").textContent = t("remTitle");
     $("rInfo").textContent = t("remInfo");
+    $("rAlarmWrap").hidden = !isAndroid;
+    $("rAlarmL").textContent = t("remAlarmOpt");
+    $("rAlarm").checked = alarmWanted();
     $("rTextL").textContent = t("remText");
     $("rTimeL").textContent = t("remTime");
     $("rRepL").textContent = t("remRepeat");
@@ -1027,6 +1062,7 @@
     await enablePush();
     refreshPushBtn();
   });
+  $("rAlarm").addEventListener("change", () => store.set("amie.alarm", $("rAlarm").checked));
   $("rForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     $("rAdd").disabled = true;

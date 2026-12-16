@@ -534,3 +534,6 @@ select {
 .legal a{color:var(--muted)}
 
 #authForm .homeLink{display:block;text-align:center;margin-top:10px;padding:12px;border-radius:999px;text-decoration:none;color:inherit;border:1px solid rgba(255,255,255,.18)}
+#rAlarmWrap{display:flex;gap:10px;align-items:center;margin:4px 0}
+#rAlarmWrap[hidden]{display:none}
+#rAlarmWrap input{width:auto;flex:none}
