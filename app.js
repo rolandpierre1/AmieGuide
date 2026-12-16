@@ -107,6 +107,7 @@
       haveAccount: "J'ai déjà un compte",
       noAccount: "Je n'ai pas de compte",
       forgot: "Mot de passe oublié",
+      goHome: "← Accueil",
       authBad: "Email ou mot de passe incorrect.",
       authExists: "Cet email a déjà un compte. Connecte-toi.",
       authWeak: "Mot de passe trop faible : 8 caractères minimum.",
@@ -238,6 +239,7 @@
       haveAccount: "I already have an account",
       noAccount: "I don't have an account",
       forgot: "Forgot password",
+      goHome: "← Home",
       authBad: "Wrong email or password.",
       authExists: "This email already has an account. Sign in.",
       authWeak: "Password too weak: 8 characters minimum.",
@@ -1177,6 +1179,7 @@
     $("aSwitch").textContent = signup ? t("haveAccount") : t("noAccount");
     $("aSwitch").hidden = reset;
     $("aForgot").textContent = t("forgot");
+    $("aHome").textContent = t("goHome");
     $("aForgot").hidden = reset || signup;
     $("aEmail").required = !reset;
     $("aPass").autocomplete = signup || reset ? "new-password" : "current-password";

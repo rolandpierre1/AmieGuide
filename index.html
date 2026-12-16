@@ -7,7 +7,7 @@
 try {
   var sa = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
   var go = /(^|[?&])(paid|r|app)=/.test(location.search) || /access_token|type=/.test(location.hash);
-  if (sa || go) location.replace("/app" + location.search + location.hash);
+  if ((sa || go) && !/[?&]home=1/.test(location.search)) location.replace("/app" + location.search + location.hash);
 } catch (e) {}
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
