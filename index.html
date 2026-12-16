@@ -60,6 +60,11 @@ h2{font-size:1.5rem;margin:0 0 6px;text-align:center}
 .cta{text-align:center;padding:30px 0 10px}
 footer{border-top:1px solid var(--line);margin-top:30px;padding:22px 0 40px;color:var(--muted);font-size:.88rem;text-align:center}
 footer p{margin:6px 0}
+.tr{display:flex;gap:8px;align-items:center}
+#lang{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 10px;font:inherit;font-size:.92rem}
+html[dir=rtl] .price ul{text-align:right}
+html[dir=rtl] .steps div{padding:14px 56px 14px 16px}
+html[dir=rtl] .steps div::before{left:auto;right:14px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -67,74 +72,96 @@ footer p{margin:6px 0}
 <div class="wrap">
   <header class="top">
     <b>AmieGuide</b>
-    <a class="btn small ghost" href="/app">Se connecter</a>
+    <span class="tr"><select id="lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="zh">中文</option><option value="ar">العربية</option></select><a class="btn small ghost" href="/app" data-i="login">Se connecter</a></span>
   </header>
 
   <div class="hero">
     <div class="orb" role="img" aria-label="Amie"></div>
-    <h1>Une amie qui te parle,<br />t'écoute et te guide.</h1>
-    <p class="lead">Touche la boule et parle à voix haute. Amie te répond, dans ta langue, partout dans le monde.</p>
-    <a class="btn" href="/app">Commencer gratuitement</a>
-    <p class="note">4 questions gratuites pour essayer. Aucune carte bancaire.</p>
+    <h1 data-i="h1">Une amie qui te parle,<br />t'écoute et te guide.</h1>
+    <p class="lead" data-i="lead">Touche la boule et parle à voix haute. Amie te répond, dans ta langue, partout dans le monde.</p>
+    <a class="btn" href="/app" data-i="start">Commencer gratuitement</a>
+    <p class="note" data-i="note">4 questions gratuites pour essayer. Aucune carte bancaire.</p>
   </div>
 
   <section>
-    <h2>Amie t'aide pour tout ça</h2>
-    <p class="sub">Choisis un mode, ou parle simplement.</p>
+    <h2 data-i="h2a">Amie t'aide pour tout ça</h2>
+    <p class="sub" data-i="suba">Choisis un mode, ou parle simplement.</p>
     <div class="grid">
-      <div class="card"><div class="ic">🗺</div><h3>Guide touristique</h3><p>Adresses, restaurants, hôtels, services dans n'importe quelle ville, et l'itinéraire dans Maps pour ne jamais te perdre.</p></div>
-      <div class="card"><div class="ic">⏰</div><h3>Rappels et alertes</h3><p>Dis « rappelle-moi à 8 h » : travail, rendez-vous, médicaments, voyage. Amie te prévient à l'heure choisie.</p></div>
-      <div class="card"><div class="ic">🛠</div><h3>Aide au quotidien</h3><p>Démarches, questions pratiques, conseils : une amie patiente, à toute heure.</p></div>
-      <div class="card"><div class="ic">🍳</div><h3>Cuisine</h3><p>Une idée de repas avec ce que tu as, étape par étape, à voix haute.</p></div>
-      <div class="card"><div class="ic">🎓</div><h3>Apprendre une langue</h3><p>Pratique à l'oral avec une partenaire qui te corrige gentiment.</p></div>
-      <div class="card"><div class="ic">🧳</div><h3>Voyage et traduction</h3><p><strong>Amie parle pour toi.</strong> Dans une autre ville, devant une autre langue ? Amie traduit et répète pour toi, et pour la personne en face, dans les deux sens.</p></div>
-      <div class="card"><div class="ic">💜</div><h3>Écoute et bien-être</h3><p>Un moment pour parler, être entendu et te sentir moins seul.</p></div>
-      <div class="card"><div class="ic">📚</div><h3>Études et écriture</h3><p>Aide pour les devoirs, et pour écrire un message ou un texte.</p></div>
+      <div class="card"><div class="ic">🗺</div><h3 data-i="gt">Guide touristique</h3><p data-i="gp" data-html>Adresses, restaurants, hôtels, services dans n'importe quelle ville, et l'itinéraire dans Maps pour ne jamais te perdre.</p></div>
+      <div class="card"><div class="ic">⏰</div><h3 data-i="rt">Rappels et alertes</h3><p data-i="rp" data-html>Dis « rappelle-moi à 8 h » : travail, rendez-vous, médicaments, voyage. Amie te prévient à l'heure choisie.</p></div>
+      <div class="card"><div class="ic">🛠</div><h3 data-i="at">Aide au quotidien</h3><p data-i="ap" data-html>Démarches, questions pratiques, conseils : une amie patiente, à toute heure.</p></div>
+      <div class="card"><div class="ic">🍳</div><h3 data-i="ct">Cuisine</h3><p data-i="cp" data-html>Une idée de repas avec ce que tu as, étape par étape, à voix haute.</p></div>
+      <div class="card"><div class="ic">🎓</div><h3 data-i="lt">Apprendre une langue</h3><p data-i="lp" data-html>Pratique à l'oral avec une partenaire qui te corrige gentiment.</p></div>
+      <div class="card"><div class="ic">🧳</div><h3 data-i="tt">Voyage et traduction</h3><p data-i="tp" data-html><strong>Amie parle pour toi.</strong> Dans une autre ville, devant une autre langue ? Amie traduit et répète pour toi, et pour la personne en face, dans les deux sens.</p></div>
+      <div class="card"><div class="ic">💜</div><h3 data-i="et">Écoute et bien-être</h3><p data-i="ep" data-html>Un moment pour parler, être entendu et te sentir moins seul.</p></div>
+      <div class="card"><div class="ic">📚</div><h3 data-i="st">Études et écriture</h3><p data-i="sp" data-html>Aide pour les devoirs, et pour écrire un message ou un texte.</p></div>
     </div>
   </section>
 
   <section>
-    <h2>Comment ça marche</h2>
-    <p class="sub">Trois minutes, sans rien télécharger dans un magasin d'apps.</p>
+    <h2 data-i="h2b">Comment ça marche</h2>
+    <p class="sub" data-i="subb">Trois minutes, sans rien télécharger dans un magasin d'apps.</p>
     <div class="steps">
-      <div><b>Crée ton compte gratuit.</b> Un email et un mot de passe.</div>
-      <div><b>Touche la boule et parle.</b> Ou écris, si tu préfères.</div>
-      <div><b>Ajoute AmieGuide à ton écran d'accueil.</b> Elle s'ouvre comme une vraie app. <a href="/install">Voir comment</a>.</div>
+      <div data-i="s1" data-html><b>Crée ton compte gratuit.</b> Un email et un mot de passe.</div>
+      <div data-i="s2" data-html><b>Touche la boule et parle.</b> Ou écris, si tu préfères.</div>
+      <div data-i="s3" data-html><b>Ajoute AmieGuide à ton écran d'accueil.</b> Elle s'ouvre comme une vraie app. <a href="/install">Voir comment</a>.</div>
     </div>
   </section>
 
   <section id="prix" hidden>
-    <h2>Un abonnement simple</h2>
-    <p class="sub">Après tes 4 questions gratuites.</p>
+    <h2 data-i="h2c">Un abonnement simple</h2>
+    <p class="sub" data-i="subc">Après tes 4 questions gratuites.</p>
     <div class="price">
       <div class="amt" id="amt"></div>
       <ul>
-        <li>Questions illimitées</li>
-        <li>Tous les modes et les rappels</li>
-        <li>Tu peux arrêter quand tu veux</li>
+        <li data-i="p1">Questions illimitées</li>
+        <li data-i="p2">Tous les modes et les rappels</li>
+        <li data-i="p3">Tu peux arrêter quand tu veux</li>
       </ul>
-      <a class="btn" href="/app">Essayer gratuitement</a>
+      <a class="btn" href="/app" data-i="try">Essayer gratuitement</a>
     </div>
   </section>
 
   <div class="cta">
-    <a class="btn" href="/app">Parler à Amie maintenant</a>
+    <a class="btn" href="/app" data-i="talk">Parler à Amie maintenant</a>
   </div>
 
   <footer>
-    <p>Amie est une intelligence artificielle. Elle peut se tromper et ne remplace ni un médecin, ni un avocat, ni un professionnel.</p>
-    <p>Les rappels t'aident à ne pas oublier mais ne remplacent pas une alarme ni un suivi médical.</p>
-    <p>© AmieGuide · Montréal, Québec, Canada</p>
-    <p><a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Politique de confidentialité</a> · <a href="/contact">Contact</a></p>
+    <p data-i="f1">Amie est une intelligence artificielle. Elle peut se tromper et ne remplace ni un médecin, ni un avocat, ni un professionnel.</p>
+    <p data-i="f2">Les rappels t'aident à ne pas oublier mais ne remplacent pas une alarme ni un suivi médical.</p>
+    <p data-i="f3">© AmieGuide · Montréal, Québec, Canada</p>
+    <p data-i="f4" data-html><a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Politique de confidentialité</a> · <a href="/contact">Contact</a></p>
   </footer>
 </div>
 <script>
+(function(){
+var T={"en": {"login": "Log in", "h1": "A friend who talks to you,<br>listens and guides you.", "lead": "Tap the orb and speak out loud. Amie answers in your language, anywhere in the world.", "start": "Start for free", "note": "4 free questions to try. No credit card.", "h2a": "Amie helps you with all this", "suba": "Pick a mode, or just talk.", "gt": "Tour guide", "gp": "Addresses, restaurants, hotels and services in any city, plus directions in Maps so you never get lost.", "rt": "Reminders and alerts", "rp": "Say “remind me at 8 am”: work, appointments, medication, trips. Amie alerts you at the time you chose.", "at": "Everyday help", "ap": "Paperwork, practical questions, advice: a patient friend, at any hour.", "ct": "Cooking", "cp": "A meal idea from what you have, step by step, out loud.", "lt": "Learn a language", "lp": "Practice speaking with a partner who gently corrects you.", "tt": "Travel and translation", "tp": "<strong>Amie speaks for you.</strong> In another city, facing another language? Amie translates and repeats for you, and for the person in front of you, both ways.", "et": "Listening and well-being", "ep": "A moment to talk, be heard and feel less alone.", "st": "Study and writing", "sp": "Help with homework, and with writing a message or a text.", "h2b": "How it works", "subb": "Three minutes, nothing to download from an app store.", "s1": "<b>Create your free account.</b> An email and a password.", "s2": "<b>Tap the orb and speak.</b> Or type, if you prefer.", "s3": "<b>Add AmieGuide to your home screen.</b> It opens like a real app. <a href=\"/install\">See how</a>.", "h2c": "One simple subscription", "subc": "After your 4 free questions.", "p1": "Unlimited questions", "p2": "All modes and reminders", "p3": "Cancel any time", "try": "Try for free", "talk": "Talk to Amie now", "mo": "/ month", "f1": "Amie is an artificial intelligence. She can make mistakes and does not replace a doctor, a lawyer or any professional.", "f2": "Reminders help you not to forget but do not replace an alarm or medical follow-up.", "f3": "© AmieGuide · Montréal, Québec, Canada", "f4": "<a href=\"/mentions-legales\">Legal notice</a> · <a href=\"/confidentialite\">Privacy policy</a> · <a href=\"/contact\">Contact</a> (French)", "title": "AmieGuide: a friend who talks to you and guides you", "desc": "AmieGuide is a voice friend: worldwide tour guide, everyday help, cooking, language learning, reminders and a listening ear. 4 free questions."}, "es": {"login": "Iniciar sesión", "h1": "Una amiga que te habla,<br>te escucha y te guía.", "lead": "Toca la esfera y habla en voz alta. Amie te responde en tu idioma, en cualquier lugar del mundo.", "start": "Empezar gratis", "note": "4 preguntas gratis para probar. Sin tarjeta bancaria.", "h2a": "Amie te ayuda con todo esto", "suba": "Elige un modo, o simplemente habla.", "gt": "Guía turística", "gp": "Direcciones, restaurantes, hoteles y servicios en cualquier ciudad, y la ruta en Maps para que nunca te pierdas.", "rt": "Recordatorios y alertas", "rp": "Di «recuérdame a las 8»: trabajo, citas, medicamentos, viajes. Amie te avisa a la hora elegida.", "at": "Ayuda diaria", "ap": "Trámites, preguntas prácticas, consejos: una amiga paciente, a cualquier hora.", "ct": "Cocina", "cp": "Una idea de comida con lo que tienes, paso a paso, en voz alta.", "lt": "Aprender un idioma", "lp": "Practica hablando con una compañera que te corrige con cariño.", "tt": "Viaje y traducción", "tp": "<strong>Amie habla por ti.</strong> ¿En otra ciudad, ante otro idioma? Amie traduce y repite por ti y por la persona de enfrente, en los dos sentidos.", "et": "Escucha y bienestar", "ep": "Un momento para hablar, ser escuchado y sentirte menos solo.", "st": "Estudios y escritura", "sp": "Ayuda con las tareas y para escribir un mensaje o un texto.", "h2b": "Cómo funciona", "subb": "Tres minutos, sin descargar nada de una tienda de apps.", "s1": "<b>Crea tu cuenta gratis.</b> Un correo y una contraseña.", "s2": "<b>Toca la esfera y habla.</b> O escribe, si prefieres.", "s3": "<b>Añade AmieGuide a tu pantalla de inicio.</b> Se abre como una app de verdad. <a href=\"/install\">Ver cómo</a>.", "h2c": "Una suscripción sencilla", "subc": "Después de tus 4 preguntas gratis.", "p1": "Preguntas ilimitadas", "p2": "Todos los modos y recordatorios", "p3": "Cancela cuando quieras", "try": "Probar gratis", "talk": "Hablar con Amie ahora", "mo": "/ mes", "f1": "Amie es una inteligencia artificial. Puede equivocarse y no sustituye a un médico, un abogado ni a ningún profesional.", "f2": "Los recordatorios ayudan a no olvidar, pero no sustituyen una alarma ni un seguimiento médico.", "f3": "© AmieGuide · Montréal, Québec, Canadá", "f4": "<a href=\"/mentions-legales\">Aviso legal</a> · <a href=\"/confidentialite\">Política de privacidad</a> · <a href=\"/contact\">Contacto</a> (en francés)", "title": "AmieGuide: una amiga que te habla y te guía", "desc": "AmieGuide es una amiga con voz: guía turística en todo el mundo, ayuda diaria, cocina, idiomas, recordatorios y escucha. 4 preguntas gratis."}, "zh": {"login": "登录", "h1": "一位会和你说话、<br>倾听并为你引路的朋友。", "lead": "点一下圆球，大声说话。Amie 用你的语言回答你，无论你在世界哪个角落。", "start": "免费开始", "note": "4 个免费问题可供试用。无需银行卡。", "h2a": "Amie 可以帮你做这些", "suba": "选择一个模式，或者直接说话。", "gt": "旅游向导", "gp": "任何城市的地址、餐厅、酒店和服务，还有 Maps 路线，让你不再迷路。", "rt": "提醒和警报", "rp": "说“早上 8 点提醒我”：工作、预约、吃药、旅行。Amie 会在你设定的时间通知你。", "at": "日常帮助", "ap": "手续办理、实用问题、建议：一位随时有耐心的朋友。", "ct": "烹饪", "cp": "根据你手头的食材推荐菜式，一步一步大声讲解。", "lt": "学习语言", "lp": "和一位会温柔纠正你的伙伴练习口语。", "tt": "旅行与翻译", "tp": "<strong>Amie 替你说话。</strong>身在另一座城市，面对另一种语言？Amie 为你和对面的人翻译并复述，双向沟通。", "et": "倾听与身心健康", "ep": "有个地方可以倾诉、被倾听，不再感到孤单。", "st": "学习与写作", "sp": "帮你做作业，也帮你写消息或文章。", "h2b": "使用方法", "subb": "三分钟，无需到应用商店下载。", "s1": "<b>创建免费账户。</b>一个邮箱和一个密码。", "s2": "<b>点圆球并说话。</b>也可以打字。", "s3": "<b>把 AmieGuide 添加到主屏幕。</b>它像真正的应用一样打开。<a href=\"/install\">查看方法</a>。", "h2c": "简单的订阅", "subc": "在 4 个免费问题之后。", "p1": "不限提问次数", "p2": "所有模式和提醒", "p3": "随时可以取消", "try": "免费试用", "talk": "现在就和 Amie 说话", "mo": "/ 月", "f1": "Amie 是人工智能，可能会出错，不能代替医生、律师或任何专业人士。", "f2": "提醒可以帮你不忘事，但不能代替闹钟或医疗随访。", "f3": "© AmieGuide · 加拿大 魁北克 蒙特利尔", "f4": "<a href=\"/mentions-legales\">法律声明</a> · <a href=\"/confidentialite\">隐私政策</a> · <a href=\"/contact\">联系我们</a>（法语）", "title": "AmieGuide：会和你说话并为你引路的朋友", "desc": "AmieGuide 是一位语音朋友：全球旅游向导、日常帮助、烹饪、语言学习、提醒和倾听。4 个免费问题。"}, "ar": {"login": "تسجيل الدخول", "h1": "صديقة تتحدث معك،<br>تصغي إليك وترشدك.", "lead": "المس الكرة وتحدّث بصوت عالٍ. تجيبك Amie بلغتك، في أي مكان في العالم.", "start": "ابدأ مجانًا", "note": "4 أسئلة مجانية للتجربة. بدون بطاقة بنكية.", "h2a": "Amie تساعدك في كل هذا", "suba": "اختر وضعًا، أو تحدّث ببساطة.", "gt": "مرشد سياحي", "gp": "عناوين ومطاعم وفنادق وخدمات في أي مدينة، والمسار على الخرائط كي لا تضيع أبدًا.", "rt": "تذكيرات وتنبيهات", "rp": "قل «ذكّرني في الثامنة»: العمل، المواعيد، الأدوية، السفر. تنبّهك Amie في الوقت الذي اخترته.", "at": "مساعدة يومية", "ap": "معاملات وأسئلة عملية ونصائح: صديقة صبورة في أي ساعة.", "ct": "الطبخ", "cp": "فكرة وجبة من المتوفر لديك، خطوة بخطوة وبصوت عالٍ.", "lt": "تعلّم لغة", "lp": "تدرّب على الكلام مع شريكة تصحّح لك بلطف.", "tt": "السفر والترجمة", "tp": "<strong>Amie تتكلم عنك.</strong> في مدينة أخرى أمام لغة أخرى؟ تترجم Amie وتعيد الكلام لك وللشخص الذي أمامك، في الاتجاهين.", "et": "الإصغاء والراحة النفسية", "ep": "لحظة للحديث، وللشعور بأن أحدًا يسمعك وبأنك أقل وحدة.", "st": "الدراسة والكتابة", "sp": "مساعدة في الواجبات وفي كتابة رسالة أو نص.", "h2b": "كيف تعمل", "subb": "ثلاث دقائق، دون تنزيل شيء من متجر التطبيقات.", "s1": "<b>أنشئ حسابك المجاني.</b> بريد إلكتروني وكلمة مرور.", "s2": "<b>المس الكرة وتحدّث.</b> أو اكتب إن شئت.", "s3": "<b>أضف AmieGuide إلى شاشتك الرئيسية.</b> تُفتح كتطبيق حقيقي. <a href=\"/install\">كيف؟</a>.", "h2c": "اشتراك بسيط", "subc": "بعد أسئلتك الأربعة المجانية.", "p1": "أسئلة غير محدودة", "p2": "جميع الأوضاع والتذكيرات", "p3": "يمكنك الإلغاء في أي وقت", "try": "جرّب مجانًا", "talk": "تحدّث إلى Amie الآن", "mo": "/ شهريًا", "f1": "Amie ذكاء اصطناعي. قد تخطئ ولا تغني عن الطبيب أو المحامي أو أي مختص.", "f2": "التذكيرات تساعدك على عدم النسيان لكنها لا تغني عن المنبّه أو المتابعة الطبية.", "f3": "© AmieGuide · مونتريال، كيبك، كندا", "f4": "<a href=\"/mentions-legales\">إشعار قانوني</a> · <a href=\"/confidentialite\">سياسة الخصوصية</a> · <a href=\"/contact\">اتصل بنا</a> (بالفرنسية)", "title": "AmieGuide: صديقة تتحدث معك وترشدك", "desc": "AmieGuide صديقة بالصوت: مرشدة سياحية حول العالم، مساعدة يومية، طبخ، تعلّم اللغات، تذكيرات وإصغاء. 4 أسئلة مجانية."}};
+var FR={};var els=document.querySelectorAll("[data-i]");
+for(var k=0;k<els.length;k++){FR[els[k].getAttribute("data-i")]=els[k].innerHTML;}
+FR.title=document.title;FR.desc=(document.querySelector('meta[name=description]')||{}).content||"";FR.mo="/ mois";
+var sel=document.getElementById("lang"),cur="fr";
+function apply(l){
+  cur=T[l]||l==="fr"?l:"fr";var D=cur==="fr"?FR:T[cur];
+  for(var i=0;i<els.length;i++){var key=els[i].getAttribute("data-i");var v=D[key];if(v==null)v=FR[key];els[i].innerHTML=v;}
+  document.documentElement.lang=cur;document.documentElement.dir=cur==="ar"?"rtl":"ltr";
+  document.title=D.title;var m=document.querySelector('meta[name=description]');if(m)m.content=D.desc;
+  sel.value=cur;price();
+}
+var priceData=null;
+function price(){
+  if(!priceData)return;var loc={fr:"fr-CA",en:"en-CA",es:"es",zh:"zh-CN",ar:"ar"}[cur];
+  var s=new Intl.NumberFormat(loc,{style:"currency",currency:String(priceData.currency||"usd").toUpperCase()}).format(priceData.price_cents/100);
+  document.getElementById("amt").textContent=s+" "+(cur==="fr"?FR.mo:T[cur].mo);
+}
+var start="fr";
+try{var sv=localStorage.getItem("lp.lang");if(sv)start=sv;else{var n=(navigator.language||"fr").slice(0,2).toLowerCase();if(T[n])start=n;}}catch(e){}
+sel.addEventListener("change",function(){try{localStorage.setItem("lp.lang",sel.value)}catch(e){}apply(sel.value)});
+apply(start);
 fetch("/api/plans").then(function(r){return r.json()}).then(function(d){
-  var p=d&&d.plans&&d.plans[0]; if(!p) return;
-  var s=new Intl.NumberFormat("fr-CA",{style:"currency",currency:String(p.currency||"usd").toUpperCase()}).format(p.price_cents/100);
-  document.getElementById("amt").textContent=s+" / mois";
+  var p=d&&d.plans&&d.plans[0]; if(!p) return; priceData=p; price();
   document.getElementById("prix").hidden=false;
 }).catch(function(){});
+})();
 </script>
 </body>
 </html>
