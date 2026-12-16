@@ -6,7 +6,7 @@ function getSender() {
   if (sender) return sender;
   const webpush = require("web-push"); // chargé seulement ici : le reste de l'app n'en dépend pas
   webpush.setVapidDetails(env("VAPID_SUBJECT") || "mailto:support@amieguide.com", env("VAPID_PUBLIC_KEY"), env("VAPID_PRIVATE_KEY"));
-  sender = (sub, payload) => webpush.sendNotification(sub, payload, { TTL: 3600, urgency: "high" });
+  sender = (sub, payload) => webpush.sendNotification(sub, payload, { TTL: 3600, urgency: "high", timeout: 8000 });
   return sender;
 }
 

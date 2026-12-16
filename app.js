@@ -911,14 +911,18 @@
 
   $("rTest").addEventListener("click", async () => {
     $("rTest").disabled = true;
+    toast("…");
     try {
-      const r = await authedFetch("/api/push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "test" }) });
+      const ac = new AbortController();
+      const to = setTimeout(() => ac.abort(), 20000);
+      const r = await authedFetch("/api/push", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "test" }) });
+      clearTimeout(to);
       const d = await r.json().catch(() => ({}));
       if (d.ok) toast(t("remTestOk"));
       else if (d.reason === "no_device") toast(t("remTestNone"));
       else toast(t("remTestFail") + (d.reason || r.status));
     } catch {
-      toast(t("remTestFail") + "réseau");
+      toast(t("remTestFail") + "délai dépassé");
     }
     $("rTest").disabled = false;
   });
