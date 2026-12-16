@@ -54,3 +54,4 @@ module.exports = async (req, res) => {
   }
 };
 module.exports._setSender = (fn) => (sender = fn);
+module.exports._send = (sub, payload) => getSender()(sub, payload);

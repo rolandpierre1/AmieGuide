@@ -63,6 +63,10 @@
       remPushOff: "🔔 Activer les alertes sur cet appareil",
       remPushOn: "🔔 Alertes activées sur cet appareil",
       remNone: "Aucun rappel pour l'instant.",
+      remTest: "Envoyer une notification test",
+      remTestOk: "Notification envoyée. Regarde ton téléphone.",
+      remTestFail: "Échec de la notification : ",
+      remTestNone: "Aucun appareil enregistré. Touche d'abord « Activer les alertes ».",
       remText: "Message du rappel",
       remTime: "Heure",
       remRepeat: "Répéter",
@@ -187,6 +191,10 @@
       remPushOff: "🔔 Turn on alerts on this device",
       remPushOn: "🔔 Alerts are on for this device",
       remNone: "No reminders yet.",
+      remTest: "Send a test notification",
+      remTestOk: "Notification sent. Check your phone.",
+      remTestFail: "Notification failed: ",
+      remTestNone: "No device registered. Tap \"Turn on alerts\" first.",
       remText: "Reminder message",
       remTime: "Time",
       remRepeat: "Repeat",
@@ -884,6 +892,7 @@
     $("rDateL").textContent = t("remDate");
     $("rAdd").textContent = t("remAdd");
     $("rClose").textContent = t("close");
+    $("rTest").textContent = "🔔 " + t("remTest");
     const sel = $("rRep");
     const keep = sel.value || "daily";
     sel.textContent = "";
@@ -900,6 +909,19 @@
     if (!$("remDlg").open) $("remDlg").showModal();
   }
 
+  $("rTest").addEventListener("click", async () => {
+    $("rTest").disabled = true;
+    try {
+      const r = await authedFetch("/api/push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "test" }) });
+      const d = await r.json().catch(() => ({}));
+      if (d.ok) toast(t("remTestOk"));
+      else if (d.reason === "no_device") toast(t("remTestNone"));
+      else toast(t("remTestFail") + (d.reason || r.status));
+    } catch {
+      toast(t("remTestFail") + "réseau");
+    }
+    $("rTest").disabled = false;
+  });
   $("rRep").addEventListener("change", syncDateField);
   $("rClose").addEventListener("click", () => $("remDlg").close());
   $("rPush").addEventListener("click", async () => {

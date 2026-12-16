@@ -15,6 +15,22 @@ module.exports = async (req, res) => {
       });
       return res.status(200).json({ ok: true });
     }
+    if (b.action === "test") {
+      const subs = (await sb("/rest/v1/push_subscriptions?user_id=eq." + encodeURIComponent(user.id) + "&select=*")) || [];
+      if (!subs.length) return res.status(200).json({ ok: false, reason: "no_device" });
+      const payload = JSON.stringify({ title: "Amie", body: "Test : les alertes marchent ✅", tag: "test", url: "/" });
+      let sent = 0;
+      let reason = "";
+      for (const s of subs) {
+        try {
+          await require("./cron")._send({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload);
+          sent++;
+        } catch (e) {
+          reason = (e && (e.statusCode || e.code || e.message) ? String(e.statusCode || e.code || e.message) : "error").slice(0, 80);
+        }
+      }
+      return res.status(200).json({ ok: sent > 0, sent, devices: subs.length, reason });
+    }
     const endpoint = String(b.endpoint || "");
     const keys = b.keys || {};
     if (!/^https:\/\//.test(endpoint) || endpoint.length > 600 || !keys.p256dh || !keys.auth) return res.status(400).json({ error: "bad_subscription" });
