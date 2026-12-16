@@ -11,6 +11,7 @@ function getSender() {
 }
 
 const CRON_HASH = "0d3c97e6e273ebf87b44deae39296084ec5fa12888ea23bd590c135111e43e3a";
+const RING_MAX = 10;
 const LATE_MS = 6 * 3600 * 1000;
 
 async function run() {
@@ -20,16 +21,27 @@ async function run() {
   const failed = [];
   for (const r of due || []) {
     // On « réclame » le rappel : un seul passage peut l'envoyer, même si deux cron se chevauchent.
+    // Sonnerie : après le premier envoi, on renvoie chaque minute (RING_MAX fois) jusqu'à ce que la personne touche la notification.
+    const ringOk = r.ring_left !== undefined; // la colonne existe (sinon : ancien comportement, un seul envoi)
+    const ringing = ringOk && r.ring_left > 0;
+    const left = ringing ? r.ring_left - 1 : RING_MAX - 1;
+    const ringNow = ringOk && left > 0;
     const nxt = T.nextRunMs(r, Math.max(now, Date.parse(r.next_run)));
+    let patch;
+    if (ringNow) patch = { next_run: new Date(now + 60000).toISOString(), last_sent: new Date(now).toISOString(), ring_left: left };
+    else if (nxt) patch = { next_run: new Date(nxt).toISOString(), last_sent: new Date(now).toISOString() };
+    else patch = { active: false, last_sent: new Date(now).toISOString() };
+    if (ringOk && !ringNow) patch.ring_left = 0;
     const claim = await sb("/rest/v1/reminders?id=eq." + encodeURIComponent(r.id) + "&next_run=eq." + encodeURIComponent(r.next_run), {
       method: "PATCH",
       headers: { Prefer: "return=representation" },
-      body: nxt ? { next_run: new Date(nxt).toISOString(), last_sent: new Date(now).toISOString() } : { active: false, last_sent: new Date(now).toISOString() },
+      body: patch,
     });
     if (!claim || !claim.length) continue;
     if (now - Date.parse(r.next_run) > LATE_MS) continue; // trop en retard : on saute sans déranger la personne
     const subs = await sb("/rest/v1/push_subscriptions?user_id=eq." + encodeURIComponent(r.user_id) + "&select=*");
-    const payload = JSON.stringify({ title: "Amie", body: r.text, tag: "r-" + r.id, url: "/app?r=" + encodeURIComponent(r.text) });
+    const nth = ringing ? RING_MAX - r.ring_left + 1 : 1;
+    const payload = JSON.stringify({ title: nth > 1 ? "⏰ Amie (" + nth + "/" + RING_MAX + ")" : "⏰ Amie", body: r.text, tag: "r-" + r.id, rid: r.id, url: "/app?r=" + encodeURIComponent(r.text) });
     for (const s of subs || []) {
       try {
         await getSender()({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload);

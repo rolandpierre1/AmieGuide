@@ -1,6 +1,6 @@
 /* Service worker minimal : l'app s'ouvre même avec un réseau faible.
  * Les appels /api/ ne sont jamais mis en cache. */
-const CACHE = "amie-v4";
+const CACHE = "amie-v5";
 const SHELL = ["/", "/app", "/styles.css", "/app.js", "/config.js", "/manifest.webmanifest", "/icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -46,7 +46,7 @@ self.addEventListener("push", (event) => {
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
       tag: data.tag || "amie",
-      data: { url: data.url || "/" },
+      data: { url: data.url || "/", rid: data.rid || "" },
       requireInteraction: true,
       renotify: true,
       vibrate: [500, 200, 500, 200, 500, 200, 800],
@@ -58,6 +58,8 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || "/";
+  const rid = (event.notification.data && event.notification.data.rid) || "";
+  if (rid) event.waitUntil(fetch("/api/ack?id=" + encodeURIComponent(rid)).catch(() => {}));
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const c of list) {
