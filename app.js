@@ -1033,6 +1033,21 @@
       if (r.status === 401) return false;
       if (r.ok) {
         me = await r.json();
+        // Les données de conversation sont gardées sur l'appareil : si une autre personne se connecte, on repart à zéro.
+        const owner = store.get("amie.owner", null);
+        if (me.email && owner && owner !== me.email) {
+          for (const k of ["amie.history", "amie.log", "amie.memory", "amie.profile"]) {
+            try {
+              localStorage.removeItem(k);
+            } catch {
+              /* ignore */
+            }
+          }
+          store.set("amie.owner", me.email);
+          location.reload();
+          return true;
+        }
+        if (me.email) store.set("amie.owner", me.email);
         updateQuota();
       } else {
         const d = await r.json().catch(() => ({}));
@@ -1407,7 +1422,7 @@ function wireEye(btnId, inputId) {
     $("sForget").textContent = t("forget");
     $("sSave").textContent = t("save");
     refreshInstall();
-    $("sLogout").textContent = t("logout");
+    $("sLogout").textContent = t("logout") + (me && me.email ? " (" + me.email + ")" : "");
     $("sLogout").hidden = !cfg.auth;
     $("adminLink").textContent = t("adminLink");
     $("adminLink").hidden = !(me && me.is_admin);
