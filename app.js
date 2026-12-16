@@ -424,7 +424,7 @@
           save();
           const wrap = document.createElement("div");
           wrap.appendChild(savedTag());
-          if (isAndroid) wrap.appendChild(alarmButton(item.savedReminder));
+          
           rb.replaceWith(wrap);
         } else rb.disabled = false;
       });
@@ -959,11 +959,6 @@
         }
         renderReminders();
       });
-      if (isAndroid) {
-        const ab = alarmButton(rem);
-        ab.style.cssText = "margin-top:6px";
-        row.querySelector("span:nth-child(2)").appendChild(ab);
-      }
       list.appendChild(row);
     }
   }

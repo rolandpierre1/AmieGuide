@@ -16,6 +16,7 @@ async function run() {
   const now = Date.now();
   const due = await sb("/rest/v1/reminders?active=eq.true&next_run=lte." + encodeURIComponent(new Date(now).toISOString()) + "&select=*&order=next_run.asc&limit=200");
   let sent = 0;
+  const failed = [];
   for (const r of due || []) {
     // On « réclame » le rappel : un seul passage peut l'envoyer, même si deux cron se chevauchent.
     const nxt = T.nextRunMs(r, Math.max(now, Date.parse(r.next_run)));
@@ -33,13 +34,14 @@ async function run() {
         await getSender()({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload);
         sent++;
       } catch (e) {
+        failed.push(String((e && (e.statusCode || e.code || e.message)) || "error").slice(0, 120));
         if (e && (e.statusCode === 404 || e.statusCode === 410)) {
           await sb("/rest/v1/push_subscriptions?id=eq." + encodeURIComponent(s.id), { method: "DELETE", headers: { Prefer: "return=minimal" } }).catch(() => {});
         }
       }
     }
   }
-  return { due: (due || []).length, sent };
+  return { due: (due || []).length, sent, failed: failed.slice(0, 5) };
 }
 
 module.exports = async (req, res) => {
@@ -49,8 +51,8 @@ module.exports = async (req, res) => {
   if (!secret || given !== secret) return res.status(401).json({ error: "auth" });
   try {
     res.status(200).json(await run());
-  } catch {
-    res.status(500).json({ error: "server" });
+  } catch (e) {
+    res.status(500).json({ error: "server", detail: String((e && (e.message || e.code)) || e).slice(0, 160) });
   }
 };
 module.exports._setSender = (fn) => (sender = fn);
