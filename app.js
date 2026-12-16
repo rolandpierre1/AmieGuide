@@ -63,6 +63,9 @@
       remPushOff: "🔔 Activer les alertes sur cet appareil",
       remPushOn: "🔔 Alertes activées sur cet appareil",
       remNone: "Aucun rappel pour l'instant.",
+      remAlarm: "⏰ Ajouter une vraie alarme (Horloge)",
+      remStop: "Arrêter",
+      remRinging: "Rappel",
       remTest: "Envoyer une notification test",
       remTestOk: "Notification envoyée. Regarde ton téléphone.",
       remTestFail: "Échec de la notification : ",
@@ -191,6 +194,9 @@
       remPushOff: "🔔 Turn on alerts on this device",
       remPushOn: "🔔 Alerts are on for this device",
       remNone: "No reminders yet.",
+      remAlarm: "⏰ Add a real alarm (Clock app)",
+      remStop: "Stop",
+      remRinging: "Reminder",
       remTest: "Send a test notification",
       remTestOk: "Notification sent. Check your phone.",
       remTestFail: "Notification failed: ",
@@ -412,10 +418,14 @@
         rb.disabled = true;
         const ok = await saveReminder(item.reminder);
         if (ok) {
+          item.savedReminder = item.reminder;
           item.reminder = null;
           item.reminderSaved = true;
           save();
-          rb.replaceWith(savedTag());
+          const wrap = document.createElement("div");
+          wrap.appendChild(savedTag());
+          if (isAndroid) wrap.appendChild(alarmButton(item.savedReminder));
+          rb.replaceWith(wrap);
         } else rb.disabled = false;
       });
       el.appendChild(rb);
@@ -768,6 +778,88 @@
     return d;
   }
 
+  const BUILD = "r6";
+  const isAndroid = /android/i.test(navigator.userAgent || "");
+  // Ouvre l'application Horloge du téléphone avec l'alarme déjà préparée (vraie sonnerie de réveil).
+  function alarmUrl(rem) {
+    const [h, m] = String(rem.time || "08:00").split(":").map(Number);
+    return "intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=" + h + ";i.android.intent.extra.alarm.MINUTES=" + m + ";S.android.intent.extra.alarm.MESSAGE=" + encodeURIComponent(rem.text || "Amie") + ";end";
+  }
+  function alarmButton(rem) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "replay route";
+    b.textContent = t("remAlarm");
+    b.addEventListener("click", () => {
+      window.location.href = alarmUrl(rem);
+    });
+    return b;
+  }
+
+  /* Sonnerie dans l'app quand on ouvre un rappel : bip + vibration jusqu'à « Arrêter ». */
+  let ringTimer = 0;
+  function stopRing() {
+    clearInterval(ringTimer);
+    ringTimer = 0;
+    try {
+      navigator.vibrate && navigator.vibrate(0);
+    } catch {
+      /* ignore */
+    }
+    const o = document.getElementById("ringOverlay");
+    if (o) o.remove();
+  }
+  function startRing(text) {
+    stopRing();
+    const o = document.createElement("div");
+    o.id = "ringOverlay";
+    o.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(10,8,30,.96);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center";
+    const h = document.createElement("div");
+    h.style.cssText = "font-size:3rem";
+    h.textContent = "⏰";
+    const p = document.createElement("div");
+    p.style.cssText = "font-size:1.6rem;font-weight:700";
+    p.textContent = text;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = t("remStop");
+    b.style.cssText = "font-size:1.4rem;padding:16px 40px;border-radius:999px;border:0;background:#ff5d8f;color:#fff;font-weight:700";
+    b.addEventListener("click", stopRing);
+    o.append(h, p, b);
+    document.body.appendChild(o);
+    let ctx = null;
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch {
+      /* pas de son possible */
+    }
+    const beep = () => {
+      try {
+        if (ctx) {
+          if (ctx.state === "suspended") ctx.resume();
+          for (let i = 0; i < 3; i++) {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = "square";
+            osc.frequency.value = 1000;
+            g.gain.value = 0.25;
+            osc.connect(g);
+            g.connect(ctx.destination);
+            const t0 = ctx.currentTime + i * 0.3;
+            osc.start(t0);
+            osc.stop(t0 + 0.18);
+          }
+        }
+        navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 300]);
+      } catch {
+        /* ignore */
+      }
+    };
+    beep();
+    ringTimer = setInterval(beep, 2000);
+    setTimeout(stopRing, 5 * 60 * 1000);
+  }
+
   const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   const urlB64 = (b64) => {
     const pad = "=".repeat((4 - (b64.length % 4)) % 4);
@@ -867,6 +959,11 @@
         }
         renderReminders();
       });
+      if (isAndroid) {
+        const ab = alarmButton(rem);
+        ab.style.cssText = "margin-top:6px";
+        row.querySelector("span:nth-child(2)").appendChild(ab);
+      }
       list.appendChild(row);
     }
   }
@@ -884,7 +981,7 @@
   }
 
   function openReminders() {
-    $("rTitle").textContent = t("remTitle");
+    $("rTitle").textContent = t("remTitle") + " · " + BUILD;
     $("rInfo").textContent = t("remInfo");
     $("rTextL").textContent = t("remText");
     $("rTimeL").textContent = t("remTime");
@@ -957,6 +1054,7 @@
     const text = t("remFrom") + rtxt.slice(0, 160);
     const lang = normLang(uiLang === "fr" ? "fr-FR" : "en-US");
     addMsg("her", text, { lang });
+    startRing(text);
     speak(text, lang);
   }
 
