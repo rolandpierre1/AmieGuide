@@ -788,7 +788,7 @@
   function alarmButton(rem) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "replay route";
+    b.className = "alarmBtn";
     b.textContent = t("remAlarm");
     b.addEventListener("click", () => {
       window.location.href = alarmUrl(rem);
@@ -971,7 +971,7 @@
   async function refreshPushBtn() {
     const st = await pushState();
     $("rPush").textContent = st === "on" ? t("remPushOn") : t("remPushOff");
-    $("rPush").disabled = st === "on";
+    $("rPush").hidden = st === "on";
   }
 
   function syncDateField() {
@@ -981,7 +981,7 @@
   }
 
   function openReminders() {
-    $("rTitle").textContent = t("remTitle") + " · " + BUILD;
+    $("rTitle").textContent = t("remTitle");
     $("rInfo").textContent = t("remInfo");
     $("rTextL").textContent = t("remText");
     $("rTimeL").textContent = t("remTime");
@@ -990,6 +990,7 @@
     $("rAdd").textContent = t("remAdd");
     $("rClose").textContent = t("close");
     $("rTest").textContent = "🔔 " + t("remTest");
+    $("rTest").hidden = new URLSearchParams(location.search).get("debug") !== "1";
     const sel = $("rRep");
     const keep = sel.value || "daily";
     sel.textContent = "";
@@ -1664,6 +1665,7 @@ $("micLangBtn").addEventListener("click", () => {
   setState("idle");
 
   async function boot() {
+    if (new URLSearchParams(location.search).get("app")) window.history.replaceState(null, "", location.pathname);
     try {
       cfg = await (await fetch("/api/config")).json();
     } catch {
