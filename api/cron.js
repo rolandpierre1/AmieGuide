@@ -45,7 +45,7 @@ async function run() {
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const secret = env("CRON_SECRET");
-  const given = String(req.headers.authorization || "").replace(/^Bearer /i, "");
+  const given = String(req.headers.authorization || "").replace(/^Bearer /i, "").trim();
   if (!secret || given !== secret) return res.status(401).json({ error: "auth" });
   try {
     res.status(200).json(await run());

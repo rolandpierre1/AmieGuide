@@ -1,7 +1,7 @@
 /* Aides communes aux fonctions serveur (le préfixe _ évite que Vercel en fasse une route). */
 const crypto = require("crypto");
 
-const env = (k) => process.env[k] || "";
+const env = (k) => String(process.env[k] || "").trim();
 const baseUrl = () => env("SUPABASE_URL").replace(/\/$/, "");
 
 function authConfigured() {
