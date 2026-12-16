@@ -103,7 +103,8 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
     </section>
 
     <section id="t-users" hidden>
-      <div class="card wrap"><table><thead><tr><th>Email</th><th>Questions gratuites utilisées</th><th>Abonnement</th><th>Créé le</th></tr></thead><tbody id="userRows"></tbody></table></div>
+      <p class="msg" id="usrMsg" hidden></p>
+      <div class="card wrap"><table><thead><tr><th>Email</th><th>Questions gratuites utilisées</th><th>Abonnement</th><th>Créé le</th><th>Actions</th></tr></thead><tbody id="userRows"></tbody></table></div>
     </section>
   </div>
 </main>
@@ -173,8 +174,23 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
       td(tr, String(u.free_used) + " / " + data.free_limit);
       td(tr, u.active ? "Actif" + (u.plan_name ? " : " + u.plan_name : "") : (u.status === "free" ? "Gratuit" : u.status));
       td(tr, u.created_at ? new Date(u.created_at).toLocaleDateString("fr") : "");
+      var ac = td(tr, ""); ac.style.whiteSpace = "nowrap";
+      var b1 = document.createElement("button"); b1.textContent = "Remettre à zéro"; b1.title = "Redonne toutes ses questions gratuites";
+      b1.onclick = function () { userAct("reset_free", u, "Redonner toutes ses questions gratuites à " + u.email + " ?", "Questions remises à zéro."); };
+      var b2 = document.createElement("button"); b2.textContent = "Supprimer"; b2.style.marginLeft = "8px"; b2.style.color = "#b91c1c";
+      b2.onclick = function () { userAct("delete_user", u, "SUPPRIMER définitivement le compte " + u.email + " ?\n\nSon abonnement (s'il en a un) sera annulé, et son compte et ses données seront effacés. Impossible de revenir en arrière.", "Compte supprimé."); };
+      ac.appendChild(b1); ac.appendChild(b2);
       ur.appendChild(tr);
     });
+  }
+  async function userAct(action, u, question, okText) {
+    if (!u.id) { msg($("usrMsg"), "Identifiant du client manquant.", false); return; }
+    if (!window.confirm(question)) return;
+    try { await api({ action: action, id: u.id }); data = await api(); render(); msg($("usrMsg"), okText, true); }
+    catch (err) {
+      var t = err.message === "admin_protected" ? "Un compte administrateur ne peut pas être supprimé." : err.message === "stripe_cancel_failed" ? "Impossible d'annuler son abonnement Stripe : le compte n'a PAS été supprimé." : "Action impossible (" + err.message + ").";
+      msg($("usrMsg"), t, false);
+    }
   }
   function edit(p) {
     $("formTitle").textContent = "Modifier : " + p.name;
