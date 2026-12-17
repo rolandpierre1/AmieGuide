@@ -691,6 +691,7 @@
     }
     start() {
       window.__amieSR = this;
+      try { if (NATIVE.ttsStop) NATIVE.ttsStop(); } catch (e) {}
       NATIVE.speechStart(this.lang, !!this.interimResults);
       if (this.onstart) this.onstart();
     }
@@ -895,7 +896,7 @@
     return d;
   }
 
-  const BUILD = "r8";
+  const BUILD = "r9";
   /* Sonnerie dans l'app quand on ouvre un rappel : bip + vibration jusqu'à « Arrêter ». */
   let ringTimer = 0;
   function stopRing() {
