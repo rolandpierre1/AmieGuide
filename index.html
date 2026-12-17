@@ -80,6 +80,7 @@ html[dir=rtl] .steps div::before{left:auto;right:14px}
     <h1 data-i="h1">Une amie qui te parle,<br />t'écoute et te guide.</h1>
     <p class="lead" data-i="lead">Touche la boule et parle à voix haute. Amie te répond, dans ta langue, partout dans le monde.</p>
     <a class="btn" href="/app" data-i="start">Commencer gratuitement</a>
+    <p style="margin:14px 0 0"><a class="btn ghost small" id="instBtn" href="/install" hidden>📲 Installer l'app</a></p>
     <p class="note" data-i="note">4 questions gratuites pour essayer. Aucune carte bancaire.</p>
   </div>
 
@@ -156,7 +157,17 @@ function price(){
 var start="fr";
 try{var sv=localStorage.getItem("lp.lang");if(sv)start=sv;else{var n=(navigator.language||"fr").slice(0,2).toLowerCase();if(T[n])start=n;}}catch(e){}
 sel.addEventListener("change",function(){try{localStorage.setItem("lp.lang",sel.value)}catch(e){}apply(sel.value)});
-if(!T.fr){sel.hidden=true;}else apply(start);
+var INST={fr:"Installer l'app",en:"Install the app",es:"Instalar la app",zh:"安装应用",ar:"تثبيت التطبيق",it:"Installa l'app",pt:"Instalar o app",de:"App installieren",ht:"Enstale app la",ru:"Установить приложение",ja:"アプリをインストール",ko:"앱 설치",hi:"ऐप इंस्टॉल करें"};
+var ib=document.getElementById("instBtn"),ev=null;
+var inApp=false;try{inApp=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true||/AmieGuideApp/.test(navigator.userAgent);}catch(e){}
+function instLabel(){ib.textContent="📲 "+(INST[cur]||INST.fr);}
+if(!inApp){ib.hidden=false;}
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();ev=e;});
+ib.addEventListener("click",function(e){
+  if(ev){e.preventDefault();ev.prompt();ev.userChoice.then(function(){ev=null;},function(){});}
+});
+var apply0=apply;apply=function(l){apply0(l);instLabel();};
+if(!T.fr){sel.hidden=true;instLabel();}else apply(start);
 /* Textes modifiés depuis l'administration (s'il y en a) */
 fetch("/api/config?texts=1").then(function(r){return r.json()}).then(function(d){
   var o=d&&d.texts;if(!o)return;
