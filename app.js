@@ -66,6 +66,7 @@
       remAlarm: "⏰ Ajouter une vraie alarme (Horloge)",
       remAlarmOpt: "⏰ Sonner aussi comme un réveil (Horloge du téléphone)",
       remAlarmSet: "⏰ Réveil réglé à ",
+      remAlarmFail: "Je n'ai pas pu régler l'Horloge du téléphone.",
       remStop: "Arrêter",
       remRinging: "Rappel",
       remTest: "Envoyer une notification test",
@@ -200,6 +201,7 @@
       remAlarm: "⏰ Add a real alarm (Clock app)",
       remAlarmOpt: "⏰ Also ring like an alarm clock (phone Clock app)",
       remAlarmSet: "⏰ Alarm set for ",
+      remAlarmFail: "I could not set the phone Clock.",
       remStop: "Stop",
       remRinging: "Reminder",
       remTest: "Send a test notification",
@@ -613,7 +615,49 @@
   /* Voix : écouter                                                      */
   /* ------------------------------------------------------------------ */
 
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // App Android native « AmieGuide » : le micro et l'Horloge passent par le pont natif (window.AmieNative).
+  const NATIVE = typeof window.AmieNative === "object" && window.AmieNative ? window.AmieNative : null;
+  class NativeSR {
+    constructor() {
+      this.lang = "fr-FR";
+      this.interimResults = false;
+      this.continuous = false;
+      this.maxAlternatives = 1;
+      this.onresult = null;
+      this.onerror = null;
+      this.onend = null;
+      this.onstart = null;
+    }
+    start() {
+      window.__amieSR = this;
+      NATIVE.speechStart(this.lang, !!this.interimResults);
+      if (this.onstart) this.onstart();
+    }
+    stop() {
+      NATIVE.speechStop();
+    }
+    abort() {
+      NATIVE.speechAbort();
+    }
+  }
+  window.__amieSpeech = (type, text) => {
+    const r = window.__amieSR;
+    if (!r) return;
+    if (type === "partial" || type === "result") {
+      const alt = [{ transcript: text, confidence: 1 }];
+      alt.isFinal = type === "result";
+      if (r.onresult) r.onresult({ resultIndex: 0, results: [alt] });
+    } else if (type === "error") {
+      if (r.onerror) r.onerror({ error: text });
+    } else if (type === "end") {
+      window.__amieSR = null;
+      if (r.onend) r.onend();
+    }
+  };
+  const SR =
+    NATIVE && NATIVE.speechAvailable && NATIVE.speechAvailable()
+      ? NativeSR
+      : window.SpeechRecognition || window.webkitSpeechRecognition;
   let currentRec = null;
 
   function listen(lang) {
@@ -784,24 +828,7 @@
     return d;
   }
 
-  const BUILD = "r6";
-  const isAndroid = /android/i.test(navigator.userAgent || "");
-  // Ouvre l'application Horloge du téléphone avec l'alarme déjà préparée (vraie sonnerie de réveil).
-  function alarmUrl(rem) {
-    const [h, m] = String(rem.time || "08:00").split(":").map(Number);
-    return "intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=" + h + ";i.android.intent.extra.alarm.MINUTES=" + m + ";B.android.intent.extra.alarm.SKIP_UI=true;S.android.intent.extra.alarm.MESSAGE=" + encodeURIComponent(rem.text || "Amie") + ";end";
-  }
-  function alarmButton(rem) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "alarmBtn";
-    b.textContent = t("remAlarm");
-    b.addEventListener("click", () => {
-      window.location.href = alarmUrl(rem);
-    });
-    return b;
-  }
-
+  const BUILD = "r7";
   /* Sonnerie dans l'app quand on ouvre un rappel : bip + vibration jusqu'à « Arrêter ». */
   let ringTimer = 0;
   function stopRing() {
@@ -914,33 +941,45 @@
     }
   }
 
-  /* Vraie sonnerie de réveil : sur Android, on règle aussi l'Horloge du téléphone (prochaine échéance, dans les 24 h). */
+  /* Vraie sonnerie de réveil : dans l'app Android, on règle l'Horloge du téléphone par le pont natif. */
   function alarmWanted() {
-    return isAndroid && store.get("amie.alarm", true) !== false;
+    return !!(NATIVE && NATIVE.setAlarm) && store.get("amie.alarm", true) !== false;
+  }
+  // Jours de répétition pour l'Horloge (1 = dimanche … 7 = samedi) ; vide = une seule fois.
+  function alarmDays(rem) {
+    if (rem.repeat === "daily") return "1,2,3,4,5,6,7";
+    if (rem.repeat === "weekdays") return "2,3,4,5,6";
+    if (rem.repeat === "weekly" && rem.date) {
+      const [y, mo, d] = rem.date.split("-").map(Number);
+      return String(new Date(y, mo - 1, d).getDay() + 1);
+    }
+    return "";
   }
   function realAlarm(rem) {
     try {
       if (!alarmWanted() || !/^\d{1,2}:\d{2}$/.test(String(rem.time || ""))) return;
       const [h, m] = rem.time.split(":").map(Number);
-      const now = new Date();
-      let at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
-      if (rem.repeat === "once" && rem.date) {
-        const [y, mo, d] = rem.date.split("-").map(Number);
-        at = new Date(y, mo - 1, d, h, m, 0);
-      } else if (at <= now) at = new Date(at.getTime() + 86400000);
-      const delta = at - now;
-      if (delta <= 0 || delta > 86400000) return; // l'Horloge ne règle que la prochaine fois (dans les 24 h)
-      toast(t("remAlarmSet") + rem.time);
-      setTimeout(() => {
-        (window.__amieAlarm || ((u) => (window.location.href = u)))(alarmUrl(rem));
-      }, 700);
+      const days = alarmDays(rem);
+      if (!days) {
+        // Une seule fois : l'Horloge ne règle que la prochaine échéance (dans les 24 h).
+        const now = new Date();
+        let at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
+        if (rem.repeat === "once" && rem.date) {
+          const [y, mo, d] = rem.date.split("-").map(Number);
+          at = new Date(y, mo - 1, d, h, m, 0);
+        } else if (at <= now) at = new Date(at.getTime() + 86400000);
+        const delta = at - now;
+        if (delta <= 0 || delta > 86400000) return;
+      }
+      const r = NATIVE.setAlarm(h, m, String(rem.text || "Amie"), days);
+      toast(r === "ok" ? t("remAlarmSet") + rem.time : t("remAlarmFail"));
     } catch {
-      /* sans gravité : la notification reste */
+      /* sans gravité : le rappel reste enregistré */
     }
   }
 
   async function saveReminder(rem) {
-    if ((await pushState()) !== "on" && !(await enablePush())) return false;
+    if (!NATIVE && (await pushState()) !== "on" && !(await enablePush())) return false;
     try {
       const r = await authedFetch("/api/reminders", {
         method: "POST",
@@ -1000,7 +1039,7 @@
   async function refreshPushBtn() {
     const st = await pushState();
     $("rPush").textContent = st === "on" ? t("remPushOn") : t("remPushOff");
-    $("rPush").hidden = st === "on";
+    $("rPush").hidden = !!NATIVE || st === "on";
   }
 
   function syncDateField() {
@@ -1012,7 +1051,7 @@
   function openReminders() {
     $("rTitle").textContent = t("remTitle");
     $("rInfo").textContent = t("remInfo");
-    $("rAlarmWrap").hidden = !isAndroid;
+    $("rAlarmWrap").hidden = !NATIVE;
     $("rAlarmL").textContent = t("remAlarmOpt");
     $("rAlarm").checked = alarmWanted();
     $("rTextL").textContent = t("remText");
