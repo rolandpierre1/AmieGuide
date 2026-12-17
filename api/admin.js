@@ -1,4 +1,4 @@
-const { env, bodyOf, sb, getUser, isAdmin, freeLimit, subActive, stripeApi } = require("./_lib");
+const { env, bodyOf, sb, getUser, isAdmin, freeLimit, subActive, stripeApi, unlimitedList } = require("./_lib");
 
 const CURRENCIES = ["usd", "cad", "eur", "gbp"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,6 +32,12 @@ async function deleteUser(id, admin) {
         throw Object.assign(new Error("stripe_cancel_failed"), { status: 502 }); // on ne supprime pas si l'abonnement n'a pas pu être annulé
       }
     }
+  }
+  try {
+    const l = await unlimitedList();
+    if (l.includes(id)) await sb("/rest/v1/app_settings?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: { key: "unlimited_users", value: JSON.stringify(l.filter((x) => x !== id)) } });
+  } catch {
+    /* sans gravité */
   }
   for (const t of ["reminders", "push_subscriptions", "subscriptions", "usage"]) {
     await sb("/rest/v1/" + t + "?user_id=eq." + id, { method: "DELETE", headers: { Prefer: "return=minimal" } }).catch(() => {});
@@ -68,12 +74,13 @@ async function saveTexts(lang, texts) {
 }
 
 async function overview() {
-  const [plans, usage, subs, limit, st] = await Promise.all([
+  const [plans, usage, subs, limit, st, unl] = await Promise.all([
     sb("/rest/v1/plans?select=*&order=sort.asc,price_cents.asc"),
     sb("/rest/v1/usage?select=user_id,email,free_used,created_at&order=created_at.desc&limit=300"),
     sb("/rest/v1/subscriptions?select=user_id,status,plan_name,current_period_end"),
     freeLimit(),
     sb("/rest/v1/app_settings?key=eq.site_texts&select=value").catch(() => []),
+    unlimitedList(),
   ]);
   let siteTexts = {};
   try {
@@ -93,12 +100,13 @@ async function overview() {
       status: s ? s.status : "free",
       plan_name: s ? s.plan_name || "" : "",
       active: subActive(s),
+      unlimited: unl.includes(u.user_id),
     };
   });
   return {
     free_limit: limit,
     stripe: !!env("STRIPE_SECRET_KEY"),
-    stats: { users: users.length, subscribed: users.filter((u) => u.active).length },
+    stats: { users: users.length, subscribed: users.filter((u) => u.active || u.unlimited).length },
     plans: plans || [],
     site_texts: siteTexts,
     users,
@@ -197,6 +205,18 @@ module.exports = async (req, res) => {
     }
     if (b.action === "delete_user") {
       await deleteUser(String(b.id || ""), user);
+      return res.status(200).json({ ok: true });
+    }
+    if (b.action === "set_unlimited") {
+      const id = String(b.id || "");
+      if (!UUID.test(id)) return res.status(400).json({ error: "bad_id" });
+      const list = await unlimitedList();
+      const next = b.value ? Array.from(new Set(list.concat(id.toLowerCase()))) : list.filter((x) => x.toLowerCase() !== id.toLowerCase());
+      await sb("/rest/v1/app_settings?on_conflict=key", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: { key: "unlimited_users", value: JSON.stringify(next) },
+      });
       return res.status(200).json({ ok: true });
     }
     if (b.action === "set_free") {

@@ -91,6 +91,20 @@ function subActive(s) {
   return new Date(s.current_period_end).getTime() > Date.now() - 3 * 86400000; // 3 jours de marge
 }
 
+/* Clients « illimités » (accordés à la main depuis l'admin) : liste d'identifiants dans app_settings. */
+async function unlimitedList() {
+  try {
+    const r = await sb("/rest/v1/app_settings?key=eq.unlimited_users&select=value");
+    const a = JSON.parse((r && r[0] && r[0].value) || "[]");
+    return Array.isArray(a) ? a.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+async function isUnlimited(uid) {
+  return (await unlimitedList()).includes(String(uid));
+}
+
 async function getSub(uid) {
   const r = await sb("/rest/v1/subscriptions?user_id=eq." + encodeURIComponent(uid) + "&select=*");
   return (r && r[0]) || null;
@@ -180,6 +194,6 @@ function siteUrl(req) {
 }
 
 module.exports = {
-  env, authConfigured, bodyOf, sb, getUser, isAdmin, freeLimit, subActive, getSub, ensureUsage, getUsed,
+  env, authConfigured, bodyOf, sb, getUser, isAdmin, freeLimit, subActive, unlimitedList, isUnlimited, getSub, ensureUsage, getUsed,
   stripeApi, verifyStripeSignature, siteUrl,
 };

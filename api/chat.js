@@ -203,7 +203,7 @@ module.exports = async (req, res) => {
       try {
         await lib.ensureUsage(user);
         const sub = await lib.getSub(user.id);
-        if (lib.subActive(sub)) {
+        if (lib.subActive(sub) || (await lib.isUnlimited(user.id))) {
           quota = { subscribed: true };
         } else {
           const limit = await lib.freeLimit();

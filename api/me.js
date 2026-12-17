@@ -1,4 +1,4 @@
-const { getUser, isAdmin, ensureUsage, getUsed, freeLimit, getSub, subActive, authConfigured } = require("./_lib");
+const { getUser, isAdmin, ensureUsage, getUsed, freeLimit, getSub, subActive, isUnlimited, authConfigured } = require("./_lib");
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (!authConfigured()) return res.status(200).json({ auth: false });
@@ -6,12 +6,13 @@ module.exports = async (req, res) => {
   if (!user) return res.status(401).json({ error: "auth" });
   try {
     await ensureUsage(user);
-    const [used, limit, sub] = await Promise.all([getUsed(user.id), freeLimit(), getSub(user.id)]);
+    const [used, limit, sub, unlimited] = await Promise.all([getUsed(user.id), freeLimit(), getSub(user.id), isUnlimited(user.id)]);
     res.status(200).json({
       email: user.email,
       free_used: used,
       free_limit: limit,
-      subscribed: subActive(sub),
+      subscribed: subActive(sub) || unlimited,
+      unlimited,
       subscription: sub
         ? { status: sub.status, plan_name: sub.plan_name || "", current_period_end: sub.current_period_end }
         : null,

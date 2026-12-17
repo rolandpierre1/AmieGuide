@@ -196,14 +196,22 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
       var tr = document.createElement("tr");
       td(tr, u.email || "");
       td(tr, String(u.free_used) + " / " + data.free_limit);
-      td(tr, u.active ? "Actif" + (u.plan_name ? " : " + u.plan_name : "") : (u.status === "free" ? "Gratuit" : u.status));
+      td(tr, u.unlimited ? "Illimité" : u.active ? "Actif" + (u.plan_name ? " : " + u.plan_name : "") : (u.status === "free" ? "Gratuit" : u.status));
       td(tr, u.created_at ? new Date(u.created_at).toLocaleDateString("fr") : "");
       var ac = td(tr, ""); ac.style.whiteSpace = "nowrap";
       var b1 = document.createElement("button"); b1.textContent = "Remettre à zéro"; b1.title = "Redonne toutes ses questions gratuites";
       b1.onclick = function () { userAct("reset_free", u, "Redonner toutes ses questions gratuites à " + u.email + " ?", "Questions remises à zéro."); };
+      var b3 = document.createElement("button"); b3.style.marginLeft = "8px";
+      b3.textContent = u.unlimited ? "Retirer illimité" : "Illimité"; b3.title = u.unlimited ? "Redonne le mode normal (4 questions gratuites)" : "Questions illimitées, sans abonnement";
+      b3.onclick = function () {
+        if (!u.id) return;
+        var on = !u.unlimited;
+        if (!window.confirm(on ? "Donner un accès ILLIMITÉ à " + u.email + " (sans abonnement) ?" : "Retirer l'accès illimité de " + u.email + " ?")) return;
+        api({ action: "set_unlimited", id: u.id, value: on }).then(function () { return api(); }).then(function (d) { data = d; render(); msg($("usrMsg"), on ? "Accès illimité accordé." : "Accès illimité retiré.", true); }).catch(function (err) { msg($("usrMsg"), "Action impossible (" + err.message + ").", false); });
+      };
       var b2 = document.createElement("button"); b2.textContent = "Supprimer"; b2.style.marginLeft = "8px"; b2.style.color = "#b91c1c";
       b2.onclick = function () { userAct("delete_user", u, "SUPPRIMER définitivement le compte " + u.email + " ?\n\nSon abonnement (s'il en a un) sera annulé, et son compte et ses données seront effacés. Impossible de revenir en arrière.", "Compte supprimé."); };
-      ac.appendChild(b1); ac.appendChild(b2);
+      ac.appendChild(b1); ac.appendChild(b3); ac.appendChild(b2);
       ur.appendChild(tr);
     });
   }
