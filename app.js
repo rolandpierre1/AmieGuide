@@ -449,7 +449,7 @@
       a.textContent = t("route");
       el.appendChild(a);
     }
-    if (item.cls === "her" && "speechSynthesis" in window) {
+    if (item.cls === "her" && ("speechSynthesis" in window || (window.AmieNative && window.AmieNative.ttsSpeak))) {
       const again = document.createElement("button");
       again.type = "button";
       again.className = "replay";
@@ -515,15 +515,19 @@
   /* Voix : parler                                                       */
   /* ------------------------------------------------------------------ */
 
-  const hasTTS = "speechSynthesis" in window;
+  // App Android native « AmieGuide » : le micro, la voix et l'Horloge passent par le pont natif (window.AmieNative).
+  const NATIVE = typeof window.AmieNative === "object" && window.AmieNative ? window.AmieNative : null;
+  const nativeTTS = !!(NATIVE && NATIVE.ttsSpeak);
+  const hasWebTTS = "speechSynthesis" in window;
+  const hasTTS = nativeTTS || hasWebTTS;
   let voices = [];
   let currentSpeech = null;
   const warnedNoVoice = new Set();
 
   function loadVoices() {
-    if (hasTTS) voices = speechSynthesis.getVoices();
+    if (hasWebTTS) voices = speechSynthesis.getVoices();
   }
-  if (hasTTS) {
+  if (hasWebTTS && !nativeTTS) {
     loadVoices();
     speechSynthesis.addEventListener("voiceschanged", loadVoices);
   }
@@ -557,7 +561,65 @@
     return (parts || [text]).map((s) => s.trim()).filter(Boolean);
   }
 
+  // Voix du téléphone (app Android) : chaque phrase est lue par le moteur de synthèse du système.
+  const ttsCallbacks = {};
+  let ttsSeq = 0;
+  window.__amieTts = (type, id) => {
+    const cb = ttsCallbacks[id];
+    if (!cb) return;
+    delete ttsCallbacks[id];
+    if (type === "end") cb.onend();
+    else cb.onerror();
+  };
+  function stopTTS() {
+    if (nativeTTS) {
+      for (const k of Object.keys(ttsCallbacks)) delete ttsCallbacks[k];
+      try {
+        NATIVE.ttsStop();
+      } catch {
+        /* rien */
+      }
+    } else if (hasWebTTS) speechSynthesis.cancel();
+  }
+
+  function speakNative(text, lang) {
+    return new Promise((resolve) => {
+      stopTTS();
+      const parts = splitSentences(text);
+      let i = 0;
+      let stopped = false;
+      currentSpeech = {
+        cancel() {
+          stopped = true;
+          stopTTS();
+          currentSpeech = null;
+          resolve(false);
+        },
+      };
+      const next = () => {
+        if (stopped) return;
+        if (i >= parts.length) {
+          currentSpeech = null;
+          resolve(true);
+          return;
+        }
+        const id = String(++ttsSeq);
+        ttsCallbacks[id] = {
+          onend: next,
+          onerror: () => {
+            if (stopped) return;
+            currentSpeech = null;
+            resolve(false);
+          },
+        };
+        NATIVE.ttsSpeak(parts[i++], lang, settings.speed, 1.05, id);
+      };
+      next();
+    });
+  }
+
   function speak(text, lang) {
+    if (nativeTTS) return speakNative(text, lang);
     return new Promise((resolve) => {
       if (!hasTTS) return resolve(false);
       speechSynthesis.cancel();
@@ -616,7 +678,6 @@
   /* ------------------------------------------------------------------ */
 
   // App Android native « AmieGuide » : le micro et l'Horloge passent par le pont natif (window.AmieNative).
-  const NATIVE = typeof window.AmieNative === "object" && window.AmieNative ? window.AmieNative : null;
   class NativeSR {
     constructor() {
       this.lang = "fr-FR";
@@ -1418,7 +1479,7 @@ function wireEye(btnId, inputId) {
   function cancelAll() {
     turnSeq++;
     if (currentSpeech) currentSpeech.cancel();
-    if (hasTTS) speechSynthesis.cancel();
+    stopTTS();
     if (currentRec) {
       try {
         currentRec.abort();
