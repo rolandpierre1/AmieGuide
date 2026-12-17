@@ -699,6 +699,12 @@
     }
     abort() {
       NATIVE.speechAbort();
+      // Comme Chrome : l'arrêt déclenche « onend », mais tout de suite et seulement pour ce micro-ci
+      // (un signal de fin tardif venu du téléphone couperait le micro suivant).
+      if (window.__amieSR === this) {
+        window.__amieSR = null;
+        setTimeout(() => this.onend && this.onend(), 0);
+      }
     }
   }
   window.__amieSpeech = (type, text) => {
@@ -889,7 +895,7 @@
     return d;
   }
 
-  const BUILD = "r7";
+  const BUILD = "r8";
   /* Sonnerie dans l'app quand on ouvre un rappel : bip + vibration jusqu'à « Arrêter ». */
   let ringTimer = 0;
   function stopRing() {
