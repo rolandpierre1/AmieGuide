@@ -1,4 +1,4 @@
-const { env, bodyOf, sb, getUser, isAdmin, freeLimit, subActive, stripeApi, unlimitedList } = require("./_lib");
+const { env, bodyOf, sb, getUser, isAdmin, freeLimit, subActive, stripeApi, unlimitedList, emailKey, burnedList } = require("./_lib");
 
 const CURRENCIES = ["usd", "cad", "eur", "gbp"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,6 +32,18 @@ async function deleteUser(id, admin) {
         throw Object.assign(new Error("stripe_cancel_failed"), { status: 502 }); // on ne supprime pas si l'abonnement n'a pas pu être annulé
       }
     }
+  }
+  try {
+    // Si ses questions gratuites étaient épuisées, on garde une empreinte (pas l'adresse) pour qu'un nouveau compte ne reparte pas à 4.
+    const lim = await freeLimit();
+    const used = await sb("/rest/v1/usage?user_id=eq." + id + "&select=email,free_used");
+    const k = used && used[0] && used[0].free_used >= lim ? emailKey(used[0].email) : "";
+    if (k) {
+      const b = await burnedList();
+      if (!b.includes(k)) await sb("/rest/v1/app_settings?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: { key: "burned_emails", value: JSON.stringify(b.concat(k)) } });
+    }
+  } catch {
+    /* sans gravité */
   }
   try {
     const l = await unlimitedList();
@@ -101,12 +113,13 @@ async function overview() {
       plan_name: s ? s.plan_name || "" : "",
       active: subActive(s),
       unlimited: unl.includes(u.user_id),
+      exhausted: u.free_used >= limit && !subActive(s) && !unl.includes(u.user_id),
     };
   });
   return {
     free_limit: limit,
     stripe: !!env("STRIPE_SECRET_KEY"),
-    stats: { users: users.length, subscribed: users.filter((u) => u.active || u.unlimited).length },
+    stats: { users: users.length, subscribed: users.filter((u) => u.active || u.unlimited).length, exhausted: users.filter((u) => u.exhausted).length },
     plans: plans || [],
     site_texts: siteTexts,
     users,

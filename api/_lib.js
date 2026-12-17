@@ -110,11 +110,51 @@ async function getSub(uid) {
   return (r && r[0]) || null;
 }
 
+/* Empreinte d'une adresse : minuscules, sans « +alias », sans points pour Gmail. Sert à reconnaître un client qui revient. */
+function emailKey(email) {
+  let e = String(email || "").trim().toLowerCase();
+  const at = e.lastIndexOf("@");
+  if (at < 1) return "";
+  let local = e.slice(0, at).split("+")[0];
+  let dom = e.slice(at + 1);
+  if (dom === "googlemail.com") dom = "gmail.com";
+  if (dom === "gmail.com") local = local.replace(/\./g, "");
+  return require("crypto").createHash("sha256").update(local + "@" + dom).digest("hex");
+}
+
+async function burnedList() {
+  try {
+    const r = await sb("/rest/v1/app_settings?key=eq.burned_emails&select=value");
+    const a = JSON.parse((r && r[0] && r[0].value) || "[]");
+    return Array.isArray(a) ? a.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/* Une adresse dont les questions gratuites sont déjà épuisées (compte actuel ou supprimé) ne repart pas à zéro. */
+async function wasExhausted(email, limit) {
+  const key = emailKey(email);
+  if (!key) return false;
+  if ((await burnedList()).includes(key)) return true;
+  const rows = await sb("/rest/v1/usage?free_used=gte." + limit + "&select=email&limit=1000");
+  return (rows || []).some((r) => emailKey(r.email) === key);
+}
+
 async function ensureUsage(u) {
+  const have = await sb("/rest/v1/usage?user_id=eq." + encodeURIComponent(u.id) + "&select=user_id");
+  if (have && have[0]) return;
+  const limit = await freeLimit();
+  let start = 0;
+  try {
+    if (u.email && (await wasExhausted(u.email, limit))) start = limit;
+  } catch {
+    start = 0;
+  }
   await sb("/rest/v1/usage?on_conflict=user_id", {
     method: "POST",
     headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
-    body: { user_id: u.id, email: u.email },
+    body: { user_id: u.id, email: u.email, free_used: start },
   });
 }
 
@@ -194,6 +234,6 @@ function siteUrl(req) {
 }
 
 module.exports = {
-  env, authConfigured, bodyOf, sb, getUser, isAdmin, freeLimit, subActive, unlimitedList, isUnlimited, getSub, ensureUsage, getUsed,
+  env, authConfigured, bodyOf, sb, getUser, isAdmin, freeLimit, subActive, unlimitedList, isUnlimited, emailKey, burnedList, getSub, ensureUsage, getUsed,
   stripeApi, verifyStripeSignature, siteUrl,
 };
