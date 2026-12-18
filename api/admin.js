@@ -1,3 +1,4 @@
+const pp = require("./_paypal");
 const { env, bodyOf, sb, getUser, isAdmin, freeLimit, subActive, stripeApi, unlimitedList, emailKey, burnedList } = require("./_lib");
 
 const CURRENCIES = ["usd", "cad", "eur", "gbp"];
@@ -24,7 +25,13 @@ async function deleteUser(id, admin) {
   if (id === admin.id || (email && isAdmin({ email: String(email).toLowerCase() }))) throw Object.assign(new Error("admin_protected"), { status: 403 });
   const subs = await sb("/rest/v1/subscriptions?user_id=eq." + id + "&select=*");
   const sub = subs && subs[0];
-  if (sub && sub.stripe_subscription_id && env("STRIPE_SECRET_KEY")) {
+  if (sub && String(sub.stripe_subscription_id || "").startsWith("paypal:")) {
+    try {
+      await pp.cancelSubscription(sub.stripe_subscription_id.slice(7));
+    } catch (e) {
+      if (!(e.status === 404 || e.status === 422)) throw Object.assign(new Error("stripe_cancel_failed"), { status: 502 });
+    }
+  } else if (sub && sub.stripe_subscription_id && env("STRIPE_SECRET_KEY")) {
     try {
       await stripeApi("/subscriptions/" + encodeURIComponent(sub.stripe_subscription_id), {}, "DELETE");
     } catch (e) {

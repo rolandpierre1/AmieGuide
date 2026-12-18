@@ -1,3 +1,4 @@
+const pp = require("./_paypal");
 const { env, sb, stripeApi, verifyStripeSignature } = require("./_lib");
 
 function readRaw(req) {
@@ -45,6 +46,27 @@ async function applySubscription(s) {
 async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
   const raw = await readRaw(req);
+  // Notifications PayPal (même fonction pour ne pas dépasser la limite de 12 fonctions Vercel) : .../api/stripe-webhook?p=paypal
+  if (/[?&]p=paypal\b/.test(req.url || "")) {
+    let ev;
+    try {
+      ev = JSON.parse(raw);
+    } catch {
+      return res.status(400).json({ error: "json" });
+    }
+    if (!(await pp.verifyWebhook(req.headers, ev))) return res.status(400).json({ error: "signature" });
+    try {
+      const r = ev.resource || {};
+      const subId = String(ev.event_type || "").startsWith("BILLING.SUBSCRIPTION") ? r.id : r.billing_agreement_id;
+      if (subId) {
+        const s = await pp.getSubscription(subId); // on relit l'état réel chez PayPal
+        if (s && s.custom_id) await pp.saveRow(await pp.rowFor(s));
+      }
+      return res.status(200).json({ received: true });
+    } catch {
+      return res.status(500).json({ error: "server" });
+    }
+  }
   if (!verifyStripeSignature(raw, req.headers["stripe-signature"], env("STRIPE_WEBHOOK_SECRET"))) {
     return res.status(400).json({ error: "signature" });
   }

@@ -134,6 +134,7 @@
       limitHit: "Tes questions gratuites sont terminées. Choisis un abonnement pour continuer.",
       paidOk: "Merci ! Ton abonnement est actif.",
       payFail: "Le paiement n'a pas pu démarrer. Réessaie.",
+      payPaypal: "Payer avec PayPal",
       modesTitle: "De quoi as-tu besoin ?",
       locOff: "📍 Activer ma position",
       locOn: "📍 Position activée",
@@ -269,6 +270,7 @@
       limitHit: "Your free questions are used up. Choose a plan to continue.",
       paidOk: "Thank you! Your subscription is active.",
       payFail: "Payment could not start. Try again.",
+      payPaypal: "Pay with PayPal",
       modesTitle: "What do you need?",
       locOff: "📍 Share my location",
       locOn: "📍 Location on",
@@ -895,7 +897,7 @@
     return d;
   }
 
-  const BUILD = "r10";
+  const BUILD = "r11";
   /* Sonnerie dans l'app quand on ouvre un rappel : bip + vibration jusqu'à « Arrêter ». */
   let ringTimer = 0;
   function stopRing() {
@@ -1400,11 +1402,11 @@ function wireEye(btnId, inputId) {
     }
   });
 
-  async function startCheckout(planId) {
+  async function startCheckout(planId, provider) {
     const r = await authedFetch("/api/checkout", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ plan_id: planId }),
+      body: JSON.stringify({ plan_id: planId, provider: provider || "stripe" }),
     });
     const d = await r.json();
     if (!r.ok || !d.url) throw new Error("checkout");
@@ -1420,7 +1422,7 @@ function wireEye(btnId, inputId) {
     try {
       const r = await fetch("/api/plans");
       const plans = (await r.json()).plans || [];
-      if (plans.length === 1) {
+      if (plans.length === 1 && !cfg.paypal) {
         await new Promise((ok) => setTimeout(ok, 1600));
         await startCheckout(plans[0].id);
         return; // la page de paiement s'ouvre
@@ -1485,6 +1487,24 @@ function wireEye(btnId, inputId) {
         }
       });
       list.appendChild(b);
+      if (cfg.paypal) {
+        const pb = document.createElement("button");
+        pb.type = "button";
+        pb.className = "mode-opt";
+        pb.innerHTML = '<span class="mi">🅿️</span><span><b></b><small></small></span>';
+        pb.querySelector("b").textContent = t("payPaypal");
+        pb.querySelector("small").textContent = plan.name + " · " + price + t("perMonth");
+        pb.addEventListener("click", async () => {
+          pb.disabled = true;
+          try {
+            await startCheckout(plan.id, "paypal");
+          } catch {
+            pb.disabled = false;
+            toast(t("payFail"));
+          }
+        });
+        list.appendChild(pb);
+      }
     }
   }
 
@@ -1860,7 +1880,25 @@ $("micLangBtn").addEventListener("click", () => {
     }
     if (!(await getToken())) return openAuth(profile ? "login" : "signup");
     if (!(await loadMe())) return openAuth("login");
-    if (new URLSearchParams(location.search).get("paid") === "1") {
+    const qp = new URLSearchParams(location.search);
+    if (qp.get("pp") === "1" && qp.get("subscription_id")) {
+      // Retour de PayPal : le serveur vérifie l'abonnement chez PayPal puis l'active.
+      window.history.replaceState(null, "", location.pathname);
+      try {
+        const r = await authedFetch("/api/checkout", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "paypal_confirm", subscription_id: qp.get("subscription_id") }),
+        });
+        const d = await r.json();
+        toast(r.ok && d.status === "active" ? t("paidOk") : t("payFail"));
+        await loadMe();
+        updateQuota();
+      } catch {
+        toast(t("payFail"));
+      }
+    }
+    if (qp.get("paid") === "1") {
       toast(t("paidOk"));
       window.history.replaceState(null, "", location.pathname);
       setTimeout(loadMe, 4000); // le temps que Stripe prévienne le serveur
