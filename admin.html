@@ -81,6 +81,11 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
 
     <section id="t-plans" hidden>
       <div class="card" style="margin-bottom:16px">
+        <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="showPrice" style="width:auto" /> Afficher le prix sur la page d'accueil publique</label>
+        <p class="muted" style="margin:6px 0 0">Décoché : le prix n'est pas visible sur amieguide.com, mais les clients dont les questions gratuites sont épuisées arrivent quand même sur la page de paiement.</p>
+        <p class="msg" id="spMsg" hidden></p>
+      </div>
+      <div class="card" style="margin-bottom:16px">
         <h3 style="margin-top:0" id="formTitle">Nouvel abonnement</h3>
         <form id="planForm">
           <input type="hidden" id="pId" />
@@ -179,6 +184,7 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
     $("sOut").textContent = data.stats.exhausted || 0;
     $("sFree").textContent = data.free_limit;
     $("freeInput").value = data.free_limit;
+    $("showPrice").checked = !!data.show_price;
     $("stripeWarn").hidden = data.stripe;
     var pr = $("planRows"); pr.textContent = "";
     data.plans.forEach(function (p) {
@@ -284,6 +290,10 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
     } catch (err) { msg($("planMsg"), "Impossible d'enregistrer (" + err.message + ").", false); }
     $("planSave").disabled = false;
   });
+  $("showPrice").onchange = async function () {
+    try { await api({ action: "set_show_price", value: $("showPrice").checked }); data = await api(); render(); msg($("spMsg"), "Enregistré.", true); }
+    catch (err) { msg($("spMsg"), "Impossible d'enregistrer.", false); }
+  };
   $("freeSave").onclick = async function () {
     try { await api({ action: "set_free", value: $("freeInput").value }); data = await api(); render(); msg($("freeMsg"), "Enregistré.", true); }
     catch (err) { msg($("freeMsg"), "Impossible d'enregistrer.", false); }

@@ -174,7 +174,7 @@ fetch("/api/config?texts=1").then(function(r){return r.json()}).then(function(d)
   for(var l in o){if(T[l]){for(var k in o[l])T[l][k]=o[l][k];}}
   apply(cur);
 }).catch(function(){});
-fetch("/api/plans").then(function(r){return r.json()}).then(function(d){
+fetch("/api/plans?landing=1").then(function(r){return r.json()}).then(function(d){
   var p=d&&d.plans&&d.plans[0]; if(!p) return; priceData=p; price();
   document.getElementById("prix").hidden=false;
 }).catch(function(){});
