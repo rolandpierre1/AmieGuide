@@ -135,6 +135,7 @@
       paidOk: "Merci ! Ton abonnement est actif.",
       payFail: "Le paiement n'a pas pu démarrer. Réessaie.",
       payPaypal: "Payer avec PayPal",
+      payCard: "Payer par carte",
       modesTitle: "De quoi as-tu besoin ?",
       locOff: "📍 Activer ma position",
       locOn: "📍 Position activée",
@@ -271,6 +272,7 @@
       paidOk: "Thank you! Your subscription is active.",
       payFail: "Payment could not start. Try again.",
       payPaypal: "Pay with PayPal",
+      payCard: "Pay by card",
       modesTitle: "What do you need?",
       locOff: "📍 Share my location",
       locOn: "📍 Location on",
@@ -897,7 +899,7 @@
     return d;
   }
 
-  const BUILD = "r11";
+  const BUILD = "r12";
   /* Sonnerie dans l'app quand on ouvre un rappel : bip + vibration jusqu'à « Arrêter ». */
   let ringTimer = 0;
   function stopRing() {
@@ -1442,7 +1444,7 @@ function wireEye(btnId, inputId) {
     $("pManage").textContent = t("manage");
     const list = $("planList");
     list.textContent = "";
-    $("pManage").hidden = !(me && me.subscription);
+    $("pManage").hidden = !(me && me.subscribed && me.subscription);
     if (me && me.subscribed) {
       const p = document.createElement("p");
       p.className = "muted";
@@ -1474,9 +1476,9 @@ function wireEye(btnId, inputId) {
       } catch {
         price = (plan.price_cents / 100).toFixed(2) + " " + plan.currency.toUpperCase();
       }
-      b.innerHTML = '<span class="mi">⭐</span><span><b></b><small></small></span>';
-      b.querySelector("b").textContent = plan.name + " · " + price + t("perMonth");
-      b.querySelector("small").textContent = plan.description || "";
+      b.innerHTML = '<span class="mi">💳</span><span><b></b><small></small></span>';
+      b.querySelector("b").textContent = t("payCard");
+      b.querySelector("small").textContent = plan.name + " · " + price + t("perMonth");
       b.addEventListener("click", async () => {
         b.disabled = true;
         try {
