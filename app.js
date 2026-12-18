@@ -805,8 +805,7 @@
     if (err.status === 402) {
       if (me) me.free_used = me.free_limit;
       updateQuota();
-      toast(t("limitHit"));
-      openPlans();
+      payNow();
     } else if (err.status === 401 && cfg.auth) {
       session = null;
       store.set("amie.session", null);
@@ -896,7 +895,7 @@
     return d;
   }
 
-  const BUILD = "r9";
+  const BUILD = "r10";
   /* Sonnerie dans l'app quand on ouvre un rappel : bip + vibration jusqu'à « Arrêter ». */
   let ringTimer = 0;
   function stopRing() {
@@ -1401,6 +1400,39 @@ function wireEye(btnId, inputId) {
     }
   });
 
+  async function startCheckout(planId) {
+    const r = await authedFetch("/api/checkout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ plan_id: planId }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.url) throw new Error("checkout");
+    window.location.href = d.url;
+  }
+
+  /* Questions gratuites épuisées : on affiche le message puis on ouvre directement la page de paiement (s'il n'y a qu'un abonnement). */
+  let autoPayBusy = false;
+  async function payNow() {
+    if (autoPayBusy) return;
+    autoPayBusy = true;
+    toast(t("limitHit"));
+    try {
+      const r = await fetch("/api/plans");
+      const plans = (await r.json()).plans || [];
+      if (plans.length === 1) {
+        await new Promise((ok) => setTimeout(ok, 1600));
+        await startCheckout(plans[0].id);
+        return; // la page de paiement s'ouvre
+      }
+    } catch {
+      /* on retombe sur la liste ci-dessous */
+    } finally {
+      autoPayBusy = false;
+    }
+    openPlans();
+  }
+
   async function openPlans() {
     $("pTitle").textContent = t("plansTitle");
     $("pText").textContent = t("plansText");
@@ -1446,14 +1478,7 @@ function wireEye(btnId, inputId) {
       b.addEventListener("click", async () => {
         b.disabled = true;
         try {
-          const r = await authedFetch("/api/checkout", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ plan_id: plan.id }),
-          });
-          const d = await r.json();
-          if (!r.ok || !d.url) throw new Error("checkout");
-          window.location.href = d.url;
+          await startCheckout(plan.id);
         } catch {
           b.disabled = false;
           toast(t("payFail"));
@@ -1464,7 +1489,11 @@ function wireEye(btnId, inputId) {
   }
 
   $("pClose").addEventListener("click", () => $("plans").close());
-  $("quota").addEventListener("click", () => cfg.auth && openPlans());
+  $("quota").addEventListener("click", () => {
+    if (!cfg.auth) return;
+    if (me && !me.subscribed && me.free_used >= me.free_limit) payNow();
+    else openPlans();
+  });
   $("pManage").addEventListener("click", async () => {
     try {
       const r = await authedFetch("/api/portal", { method: "POST" });
