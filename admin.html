@@ -219,7 +219,13 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
       };
       var b2 = document.createElement("button"); b2.textContent = "Supprimer"; b2.style.marginLeft = "8px"; b2.style.color = "#b91c1c";
       b2.onclick = function () { userAct("delete_user", u, "SUPPRIMER définitivement le compte " + u.email + " ?\n\nSon abonnement (s'il en a un) sera annulé, et son compte et ses données seront effacés. Impossible de revenir en arrière.", "Compte supprimé."); };
-      ac.appendChild(b1); ac.appendChild(b3); ac.appendChild(b2);
+      if (!u.active && !u.unlimited) {
+        var b4 = document.createElement("button"); b4.textContent = "Activer"; b4.style.marginLeft = "8px"; b4.title = "Active son abonnement pendant 30 jours";
+        b4.onclick = function () { userAct("activate_sub", u, "Activer l'abonnement de " + u.email + " pendant 30 jours ?", "Abonnement activé pour 30 jours."); };
+        ac.appendChild(b1); ac.appendChild(b4); ac.appendChild(b3); ac.appendChild(b2);
+      } else {
+        ac.appendChild(b1); ac.appendChild(b3); ac.appendChild(b2);
+      }
       ur.appendChild(tr);
     });
   }

@@ -241,6 +241,25 @@ module.exports = async (req, res) => {
       });
       return res.status(200).json({ ok: true });
     }
+    if (b.action === "activate_sub") {
+      // Active à la main l'abonnement d'un client (30 jours). Si Stripe/PayPal envoient ensuite un autre état, il est mis à jour normalement.
+      const id = String(b.id || "");
+      if (!UUID.test(id)) return res.status(400).json({ error: "bad_id" });
+      const plans = await sb("/rest/v1/plans?select=name&active=eq.true&order=sort.asc,price_cents.asc&limit=1").catch(() => []);
+      const planName = (plans && plans[0] && plans[0].name) || "Abonnement";
+      await sb("/rest/v1/subscriptions?on_conflict=user_id", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: {
+          user_id: id,
+          plan_name: planName,
+          status: "active",
+          current_period_end: new Date(Date.now() + 30 * 86400000).toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+      });
+      return res.status(200).json({ ok: true });
+    }
     if (b.action === "set_show_price") {
       await sb("/rest/v1/app_settings?on_conflict=key", {
         method: "POST",
