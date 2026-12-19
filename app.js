@@ -757,8 +757,25 @@
         }
         $("live").textContent = (finalText + interim).trim();
       };
-      rec.onerror = (e) => finish({ error: e.error || "error" });
-      rec.onend = () => finish({ text: finalText.trim() });
+      // Diagnostic (n'change pas le fonctionnement) : indique ce que le téléphone a réellement détecté.
+      const seen = { audio: false, sound: false, speech: false };
+      rec.onaudiostart = () => (seen.audio = true);
+      rec.onsoundstart = () => (seen.sound = true);
+      rec.onspeechstart = () => (seen.speech = true);
+      const diag = (why) => {
+        toast(
+          "⚠ Micro: " + why + " · ouvert " + (seen.audio ? "oui" : "non") +
+            " · son " + (seen.sound ? "oui" : "non") + " · voix " + (seen.speech ? "oui" : "non"),
+        );
+      };
+      rec.onerror = (e) => {
+        diag("erreur " + (e.error || "?"));
+        finish({ error: e.error || "error" });
+      };
+      rec.onend = () => {
+        if (!finalText.trim()) diag("rien entendu");
+        finish({ text: finalText.trim() });
+      };
       currentRec = rec;
       try {
         rec.start();
