@@ -171,6 +171,7 @@
       noVoice: "Pas de voix {lang} sur cet appareil : je t'écris la réponse.",
       standby: "Je suis là quand tu veux.",
       micNoHear: "Je n'ai rien entendu. Touche 🎙 pour changer la langue du micro, ou écris-moi.",
+      micSwitched: "Je n'ai rien compris : j'écoute maintenant en {lang}. Répète-moi ça.",
       micLangFallback: "Cette langue n'est pas reconnue par le micro de ton téléphone. J'écoute en ta langue ; tu peux aussi écrire.",
       levels: { A1: "Débutant (A1)", A2: "Élémentaire (A2)", B1: "Intermédiaire (B1)", B2: "Avancé (B2)", C1: "Courant (C1)" },
       hiddenFirst:
@@ -308,6 +309,7 @@
       noVoice: "No {lang} voice on this device: I'll write the answer.",
       standby: "I'm here whenever you want.",
       micNoHear: "I heard nothing. Tap 🎙 to change the mic language, or type to me.",
+      micSwitched: "I couldn't make that out: now listening in {lang}. Say it again.",
       micLangFallback: "Your phone's microphone can't recognise that language. I'll listen in your own language; you can also type.",
       levels: { A1: "Beginner (A1)", A2: "Elementary (A2)", B1: "Intermediate (B1)", B2: "Advanced (B2)", C1: "Fluent (C1)" },
       hiddenFirst:
@@ -773,8 +775,9 @@
         finish({ error: e.error || "error" });
       };
       rec.onend = () => {
-        if (!finalText.trim()) diag("rien entendu");
-        finish({ text: finalText.trim() });
+        // En mode « apprendre », une voix détectée sans texte = on a sans doute parlé dans l'autre langue (voir startListening).
+        if (!finalText.trim() && !(seen.speech && profile && profile.mode === "learn")) diag("rien entendu");
+        finish({ text: finalText.trim(), heard: seen.speech });
       };
       currentRec = rec;
       try {
@@ -1610,7 +1613,7 @@ function wireEye(btnId, inputId) {
     if (settings.continuous && profile.mode !== "travel" && SR) startListening("me");
   }
 
-  async function startListening(speaker) {
+  async function startListening(speaker, flipped = false) {
     cancelAll();
     const id = turnSeq;
     if (!SR) {
@@ -1645,6 +1648,14 @@ function wireEye(btnId, inputId) {
         if (quietCount >= 2 || profile.mode === "learn") toast(t(profile.mode === "learn" ? "micNoHear" : "standby"));
       }
       return;
+    }
+    if (!result.text && result.heard && profile.mode === "learn" && !flipped) {
+      // Une voix a été entendue mais rien n'a été compris : le micro écoutait dans l'autre langue
+      // (ex. on répète une phrase en anglais alors que le micro est sur le français). On bascule et on réécoute.
+      micOnTarget = !micOnTarget;
+      refreshChrome();
+      toast(t("micSwitched", { lang: langByCode(micOnTarget ? profile.target : profile.native).name }));
+      return startListening(speaker, true);
     }
     if (!result.text) {
       setState("idle");
