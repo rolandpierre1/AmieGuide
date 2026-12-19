@@ -136,6 +136,17 @@
       payFail: "Le paiement n'a pas pu démarrer. Réessaie.",
       payPaypal: "Payer avec PayPal",
       payCard: "Payer avec Stripe",
+      intros: {
+        talk: "Salut ! De quoi as-tu envie de parler ? Ta journée, une idée, ce que tu veux.",
+        guide: "Guide touristique. Dis-moi quelle ville ou quel pays, combien de jours, et ce qui t'intéresse.",
+        help: "Aide au quotidien. Pose-moi ta question : démarches, conseils, technologie, achats, une décision à prendre.",
+        cook: "Cuisine. Dis-moi ce que tu as dans le frigo, ou ce que tu as envie de manger.",
+        well: "Je suis là. Dis-moi comment tu te sens, je t'écoute sans te presser.",
+        write: "Écrire. Dis-moi ce que tu veux : un message, un email, un CV. Je m'occupe du texte.",
+        study: "Études et devoirs. Dis-moi la matière et le sujet, et on le travaille ensemble.",
+        learn: "Apprendre une langue. On discute et je te corrige doucement. Dis-moi bonjour pour commencer !",
+        travel: "Voyage et traduction. Dis ta phrase, je la traduis en direct. Pour l'autre personne, touche « L'autre personne parle ».",
+      },
       modesTitle: "De quoi as-tu besoin ?",
       locOff: "📍 Activer ma position",
       locOn: "📍 Position activée",
@@ -274,6 +285,17 @@
       payFail: "Payment could not start. Try again.",
       payPaypal: "Pay with PayPal",
       payCard: "Pay with Stripe",
+      intros: {
+        talk: "Hey! What do you feel like talking about? Your day, an idea, anything.",
+        guide: "Tour guide. Tell me which city or country, how many days, and what you enjoy.",
+        help: "Everyday help. Ask me anything: paperwork, advice, tech, shopping, a decision to make.",
+        cook: "Cooking. Tell me what you have in the fridge, or what you feel like eating.",
+        well: "I'm here. Tell me how you feel, I'll listen without rushing you.",
+        write: "Writing. Tell me what you need: a message, an email, a CV. I'll take care of the text.",
+        study: "Study and homework. Tell me the subject and the topic, and we'll work on it together.",
+        learn: "Language practice. We chat and I gently correct you. Say hello to start!",
+        travel: "Travel and translation. Say your sentence and I translate it live. For the other person, tap \"The other person speaks\".",
+      },
       modesTitle: "What do you need?",
       locOff: "📍 Share my location",
       locOn: "📍 Location on",
@@ -743,6 +765,7 @@
       rec.continuous = false;
       rec.maxAlternatives = 1;
       let finalText = "";
+      let lastInterim = "";
       let done = false;
       const finish = (result) => {
         if (done) return;
@@ -757,6 +780,7 @@
           if (e.results[i].isFinal) finalText += piece;
           else interim += piece;
         }
+        lastInterim = interim;
         $("live").textContent = (finalText + interim).trim();
       };
       // Diagnostic (n'change pas le fonctionnement) : indique ce que le téléphone a réellement détecté.
@@ -775,6 +799,8 @@
         finish({ error: e.error || "error" });
       };
       rec.onend = () => {
+        // Certains téléphones n'envoient jamais le texte « final » : on garde alors ce qui a été entendu.
+        if (!finalText.trim() && lastInterim.trim()) finalText = lastInterim.trim();
         // En mode « apprendre », une voix détectée sans texte = on a sans doute parlé dans l'autre langue (voir startListening).
         if (!finalText.trim() && !(seen.speech && profile && profile.mode === "learn")) diag("rien entendu");
         finish({ text: finalText.trim(), heard: seen.speech });
@@ -1837,6 +1863,19 @@ function wireEye(btnId, inputId) {
         save();
         refreshChrome();
         setState("idle");
+        // Amie se présente dans ce rôle : le client sait tout de suite ce qu'il peut lui demander.
+        const intro = TEXT[uiLang].intros && TEXT[uiLang].intros[id];
+        if (intro) {
+          const seq = ++turnSeq;
+          const introLang = uiLang === "fr" ? "fr-FR" : "en-US";
+          addMsg("her", intro, { lang: introLang });
+          setState("speaking");
+          void speak(intro, introLang).then(() => {
+            if (seq !== turnSeq) return;
+            setState("idle");
+            if (settings.continuous && id !== "travel" && SR) startListening("me");
+          });
+        }
       });
       list.appendChild(b);
     }
