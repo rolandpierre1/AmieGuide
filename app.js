@@ -1630,7 +1630,13 @@ function wireEye(btnId, inputId) {
     if (id !== turnSeq) return;
 
     setState("idle");
-    if (settings.continuous && profile.mode !== "travel" && SR) startListening("me");
+    if (settings.continuous && profile.mode !== "travel" && SR) {
+      // Android : le micro doit attendre un instant que la synthèse vocale ait libéré le son,
+      // sinon il s'ouvre puis se ferme tout de suite sans rien enregistrer.
+      setTimeout(() => {
+        if (id === turnSeq && state === "idle") startListening("me");
+      }, 800);
+    }
   }
 
   async function startListening(speaker) {
@@ -1673,7 +1679,11 @@ function wireEye(btnId, inputId) {
       setState("idle");
       quietCount++;
       if (quietCount >= 2) toast(t("standby"));
-      else if (settings.continuous && profile.mode !== "travel") startListening(speaker);
+      else if (settings.continuous && profile.mode !== "travel") {
+        setTimeout(() => {
+          if (id === turnSeq && state === "idle") startListening(speaker);
+        }, 400);
+      }
       return;
     }
     quietCount = 0;
