@@ -735,76 +735,36 @@
   function listen(lang) {
     return new Promise((resolve) => {
       if (!SR) return resolve({ error: "unsupported" });
+      const rec = new SR();
+      rec.lang = lang;
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
       let finalText = "";
       let done = false;
-      let stopped = false; // arrêt demandé par l'utilisateur ou par l'application
-      let restarts = 0;
-      const startedAt = Date.now();
       const finish = (result) => {
         if (done) return;
         done = true;
         if (currentRec === rec) currentRec = null;
         resolve(result);
       };
-      let rec = null;
-      const begin = () => {
-        const r = new SR();
-        rec = r;
-        r.lang = lang;
-        r.interimResults = true;
-        r.continuous = false;
-        r.maxAlternatives = 1;
-        let interimText = "";
-        // On garde l'arrêt « manuel » en mémoire pour ne pas relancer l'écoute dans ce cas.
-        const origStop = r.stop ? r.stop.bind(r) : null;
-        const origAbort = r.abort ? r.abort.bind(r) : null;
-        if (origStop)
-          r.stop = () => {
-            stopped = true;
-            origStop();
-          };
-        if (origAbort)
-          r.abort = () => {
-            stopped = true;
-            origAbort();
-          };
-        r.onresult = (e) => {
-          let interim = "";
-          for (let i = e.resultIndex; i < e.results.length; i++) {
-            const piece = e.results[i][0].transcript;
-            if (e.results[i].isFinal) finalText += piece;
-            else interim += piece;
-          }
-          interimText = interim;
-          $("live").textContent = (finalText + interim).trim();
-        };
-        r.onerror = (e) => finish({ error: e.error || "error" });
-        r.onend = () => {
-          // Ce qui a été entendu mais pas « finalisé » par le navigateur est gardé (avant, il était perdu).
-          if (interimText.trim()) {
-            finalText += (finalText && !/\s$/.test(finalText) ? " " : "") + interimText.trim();
-            interimText = "";
-          }
-          if (stopped || finalText.trim() || SR === NativeSR) return finish({ text: finalText.trim() });
-          // Le micro s'est coupé sans rien entendre : on le relance (quelques secondes max) au lieu d'abandonner.
-          if (Date.now() - startedAt < 9000 && restarts < 3) {
-            restarts++;
-            setTimeout(() => {
-              if (done || stopped) return finish({ text: finalText.trim() });
-              begin();
-            }, 150);
-            return;
-          }
-          finish({ text: "" });
-        };
-        currentRec = r;
-        try {
-          r.start();
-        } catch {
-          finish({ error: "start" });
+      rec.onresult = (e) => {
+        let interim = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const piece = e.results[i][0].transcript;
+          if (e.results[i].isFinal) finalText += piece;
+          else interim += piece;
         }
+        $("live").textContent = (finalText + interim).trim();
       };
-      begin();
+      rec.onerror = (e) => finish({ error: e.error || "error" });
+      rec.onend = () => finish({ text: finalText.trim() });
+      currentRec = rec;
+      try {
+        rec.start();
+      } catch {
+        finish({ error: "start" });
+      }
     });
   }
 
@@ -1630,13 +1590,7 @@ function wireEye(btnId, inputId) {
     if (id !== turnSeq) return;
 
     setState("idle");
-    if (settings.continuous && profile.mode !== "travel" && SR) {
-      // Android : le micro doit attendre un instant que la synthèse vocale ait libéré le son,
-      // sinon il s'ouvre puis se ferme tout de suite sans rien enregistrer.
-      setTimeout(() => {
-        if (id === turnSeq && state === "idle") startListening("me");
-      }, 800);
-    }
+    if (settings.continuous && profile.mode !== "travel" && SR) startListening("me");
   }
 
   async function startListening(speaker) {
@@ -1679,11 +1633,7 @@ function wireEye(btnId, inputId) {
       setState("idle");
       quietCount++;
       if (quietCount >= 2) toast(t("standby"));
-      else if (settings.continuous && profile.mode !== "travel") {
-        setTimeout(() => {
-          if (id === turnSeq && state === "idle") startListening(speaker);
-        }, 400);
-      }
+      else if (settings.continuous && profile.mode !== "travel") startListening(speaker);
       return;
     }
     quietCount = 0;
