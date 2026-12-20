@@ -33,7 +33,27 @@
         <button class="orb" id="orb" type="button" aria-label="Parler">
           <span class="orb-ring r1"></span>
           <span class="orb-ring r2"></span>
-          <span class="orb-core"></span>
+          <span class="orb-core"><svg class="rb" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+            <defs>
+              <radialGradient id="rb-orb" cx="32%" cy="28%" r="85%"><stop offset="0" stop-color="#ffd1ee"/><stop offset=".28" stop-color="#ff6ec7"/><stop offset=".7" stop-color="#8b6bff"/><stop offset="1" stop-color="#4a35c9"/></radialGradient>
+              <linearGradient id="rb-visor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1740"/><stop offset="1" stop-color="#0f0c26"/></linearGradient>
+              <linearGradient id="rb-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+            </defs>
+            <rect x="253" y="22" width="6" height="52" rx="3" fill="#cfc8ff"/>
+            <circle class="rb-led" cx="256" cy="22" r="14" fill="#ffd1ee"/>
+            <circle cx="256" cy="278" r="228" fill="url(#rb-orb)"/>
+            <rect x="38" y="238" width="48" height="84" rx="22" fill="#cfc8ff" stroke="#6f5bd0" stroke-opacity=".45" stroke-width="6"/>
+            <rect x="426" y="238" width="48" height="84" rx="22" fill="#cfc8ff" stroke="#6f5bd0" stroke-opacity=".45" stroke-width="6"/>
+            <rect x="72" y="150" width="368" height="258" rx="120" ry="104" fill="url(#rb-visor)" stroke="#fff" stroke-opacity=".2" stroke-width="7"/>
+            <ellipse cx="256" cy="186" rx="150" ry="19" fill="url(#rb-shine)"/>
+            <g class="rb-eyes" fill="#7ff4ff">
+              <rect class="rb-eye" x="152" y="212" width="68" height="84" rx="32"/>
+              <rect class="rb-eye" x="292" y="212" width="68" height="84" rx="32"/>
+            </g>
+            <g class="rb-mouth" fill="#7ff4ff">
+              <circle cx="188" cy="344" r="7"/><circle cx="212" cy="355" r="7"/><circle cx="236" cy="361" r="7"/><circle cx="260" cy="363" r="7"/><circle cx="284" cy="361" r="7"/><circle cx="308" cy="355" r="7"/><circle cx="332" cy="344" r="7"/>
+            </g>
+          </svg></span>
           <svg class="orb-mic" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
         </button>
         <p class="status" id="status" aria-live="polite"></p>
