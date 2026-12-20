@@ -1,5 +1,5 @@
 const pp = require("./_paypal");
-const { env, authConfigured, sb } = require("./_lib");
+const { env, authConfigured, sb, freeLimit } = require("./_lib");
 /* Réglages publics pour le navigateur (la clé "anon" est publique par conception).
    Avec ?texts=1 : textes de la page d'accueil modifiés depuis l'administration (regroupé ici pour limiter le nombre de fonctions Vercel). */
 module.exports = async (req, res) => {
@@ -20,7 +20,7 @@ module.exports = async (req, res) => {
       } catch {
         texts = {};
       }
-      return res.status(200).json({ texts });
+      return res.status(200).json({ texts, free_limit: await freeLimit() });
     } catch {
       return res.status(200).json({ texts: {} });
     }
