@@ -16,11 +16,13 @@ try {
 <meta name="theme-color" content="#0e0b1f" />
 <link rel="canonical" href="https://amieguide.com/" />
 <link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/icons/favicon-96.png" type="image/png" sizes="96x96" />
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
-<link rel="apple-touch-icon" href="/icons/icon-192.png" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 <meta property="og:title" content="AmieGuide : une amie qui te parle et te guide" />
 <meta property="og:description" content="Parle à voix haute : guide touristique, aide au quotidien, cuisine, langues, rappels. 4 questions gratuites." />
-<meta property="og:image" content="https://amieguide.com/icons/icon-512.png" />
+<meta property="og:image" content="https://amieguide.com/icons/og-image.png" />
 <meta property="og:url" content="https://amieguide.com/" />
 <style>
 :root{--bg:#0e0b1f;--bg2:#1a1440;--card:#17142e;--text:#f4f1ff;--muted:#a9a3c9;--line:#2a2650;--accent:#7c5cff;--accent2:#ff6ec7}
@@ -37,7 +39,9 @@ a{color:inherit}
 .hero{text-align:center;padding:36px 0 28px}
 .orb{width:150px;height:150px;border-radius:50%;margin:0 auto 24px;background:radial-gradient(circle at 32% 28%,#ffd1ee 0%,#ff6ec7 28%,#8b6bff 70%,#4a35c9 100%);box-shadow:0 0 60px rgba(124,92,255,.55);animation:pulse 3.2s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 50px rgba(124,92,255,.45)}50%{transform:scale(1.06);box-shadow:0 0 80px rgba(255,110,199,.5)}}
-@media (prefers-reduced-motion:reduce){.orb{animation:none}}
+.logo-hero{display:block;width:170px;height:170px;margin:0 auto 24px;background:radial-gradient(circle,rgba(124,92,255,.5) 0%,rgba(124,92,255,.22) 48%,rgba(124,92,255,0) 72%);animation:pulseLogo 3.2s ease-in-out infinite}
+@keyframes pulseLogo{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.orb,.logo-hero{animation:none}}
 h1{font-size:clamp(2rem,6vw,3rem);line-height:1.15;margin:0 0 12px}
 .lead{color:var(--muted);font-size:1.15rem;max-width:560px;margin:0 auto 24px}
 .note{color:var(--muted);font-size:.92rem;margin-top:12px}
@@ -76,7 +80,7 @@ html[dir=rtl] .steps div::before{left:auto;right:14px}
   </header>
 
   <div class="hero">
-    <div class="orb" role="img" aria-label="Amie"></div>
+    <img class="logo-hero" src="/icons/icon-512.png" width="170" height="170" alt="AmieGuide" />
     <h1 data-i="h1">Une amie qui te parle,<br />t'écoute et te guide.</h1>
     <p class="lead" data-i="lead">Touche la boule et parle à voix haute. Amie te répond, dans ta langue, partout dans le monde.</p>
     <a class="btn" href="/app" data-i="start">Commencer gratuitement</a>
