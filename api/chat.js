@@ -137,6 +137,21 @@ function parseModelJson(text) {
       /* texte libre ci-dessous */
     }
   }
+  // JSON illisible (ex. guillemets non protégés dans le texte) : on récupère proprement chaque champ au lieu d'afficher le code brut.
+  const field = (name, next) => {
+    const m = raw.match(new RegExp('"' + name + '"\\s*:\\s*"([\\s\\S]*?)"\\s*(?:,\\s*"(?:' + next + ')"\\s*:|\\}\\s*$)'));
+    return m ? m[1].replace(/\\"/g, '"').replace(/\\n/g, " ").trim() : "";
+  };
+  const sayF = field("say", "speak_lang|show|note|remember|reminder");
+  if (sayF) {
+    return {
+      say: sayF,
+      speak_lang: field("speak_lang", "show|note|remember|reminder|say"),
+      show: field("show", "note|remember|reminder|say|speak_lang"),
+      note: "",
+      remember: "",
+    };
+  }
   return { say: raw.replace(/[{}"]/g, "").slice(0, 400) || "...", speak_lang: "", show: "", note: "", remember: "" };
 }
 
