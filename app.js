@@ -1693,13 +1693,12 @@ function wireEye(btnId, inputId) {
       }
       return;
     }
-    if (!result.text && result.heard && profile.mode === "learn" && !flipped) {
-      // Une voix a été entendue mais rien n'a été compris : le micro écoutait dans l'autre langue
-      // (ex. on répète une phrase en anglais alors que le micro est sur le français). On bascule et on réécoute.
-      micOnTarget = !micOnTarget;
-      refreshChrome();
-      toast(t("micSwitched", { lang: langByCode(micOnTarget ? profile.target : profile.native).name }));
-      return startListening(speaker, true);
+    if (!result.text && result.heard && profile.mode === "learn") {
+      // Voix entendue mais rien compris : on ne change plus la langue du micro toute seule, on invite simplement à répéter.
+      setState("idle");
+      toast(t("micNoHear"));
+      if (settings.continuous) startListening(speaker, true);
+      return;
     }
     if (!result.text) {
       setState("idle");
