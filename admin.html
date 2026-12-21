@@ -204,7 +204,7 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
       var tr = document.createElement("tr");
       td(tr, u.email || "");
       td(tr, String(u.free_used) + " / " + data.free_limit);
-      var stc = td(tr, ""); if (u.exhausted) { stc.innerHTML = ""; var sp = document.createElement("b"); sp.style.color = "#b91c1c"; sp.textContent = "Épuisé (0 gratuit)"; stc.appendChild(sp); } else stc.textContent = u.unlimited ? "Illimité" : u.active ? "Actif" + (u.plan_name ? " : " + u.plan_name : "") : (u.status === "free" ? "Gratuit" : u.status);
+      var stc = td(tr, ""); if (u.exhausted) { stc.innerHTML = ""; var sp = document.createElement("b"); sp.style.color = "#b91c1c"; sp.textContent = "Épuisé (0 gratuit)"; stc.appendChild(sp); } else stc.textContent = u.unlimited ? "Illimité" : u.active ? "Actif" + (u.plan_name ? " : " + u.plan_name : "") : (u.status === "free" || u.status === "canceled" ? "Gratuit" : u.status);
       td(tr, u.created_at ? new Date(u.created_at).toLocaleDateString("fr") : "");
       var ac = td(tr, ""); ac.style.whiteSpace = "nowrap";
       var b1 = document.createElement("button"); b1.textContent = "Remettre à zéro"; b1.title = "Redonne toutes ses questions gratuites";
