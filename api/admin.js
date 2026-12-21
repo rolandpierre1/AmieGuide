@@ -260,6 +260,19 @@ module.exports = async (req, res) => {
       });
       return res.status(200).json({ ok: true });
     }
+    if (b.action === "deactivate_sub") {
+      // Retire un abonnement activé à la main. Un vrai abonnement payé (Stripe/PayPal) n'est jamais touché d'ici.
+      const id = String(b.id || "");
+      if (!UUID.test(id)) return res.status(400).json({ error: "bad_id" });
+      const subs = await sb("/rest/v1/subscriptions?user_id=eq." + id + "&select=stripe_subscription_id");
+      if (subs && subs[0] && subs[0].stripe_subscription_id) return res.status(409).json({ error: "paid_sub" });
+      await sb("/rest/v1/subscriptions?user_id=eq." + id, {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: { status: "canceled", current_period_end: new Date().toISOString(), updated_at: new Date().toISOString() },
+      });
+      return res.status(200).json({ ok: true });
+    }
     if (b.action === "set_show_price") {
       await sb("/rest/v1/app_settings?on_conflict=key", {
         method: "POST",

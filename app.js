@@ -756,7 +756,7 @@
       : window.SpeechRecognition || window.webkitSpeechRecognition;
   let currentRec = null;
 
-  function listen(lang) {
+  function listen(lang, onOpen) {
     return new Promise((resolve) => {
       if (!SR) return resolve({ error: "unsupported" });
       const rec = new SR();
@@ -785,7 +785,19 @@
       };
       // Diagnostic (n'change pas le fonctionnement) : indique ce que le téléphone a réellement détecté.
       const seen = { audio: false, sound: false, speech: false };
-      rec.onaudiostart = () => (seen.audio = true);
+      // Le micro est vraiment ouvert : on peut parler (on prévient l'écran, avec une sécurité si le signal n'arrive jamais).
+      let opened = false;
+      const open = () => {
+        if (opened) return;
+        opened = true;
+        if (onOpen) onOpen();
+      };
+      rec.onaudiostart = () => {
+        seen.audio = true;
+        open();
+      };
+      if (SR === NativeSR) setTimeout(open, 0);
+      else setTimeout(open, 2500);
       rec.onsoundstart = () => (seen.sound = true);
       rec.onspeechstart = () => (seen.speech = true);
       const diag = (why) => {
@@ -1654,7 +1666,12 @@ function wireEye(btnId, inputId) {
     else lang = native;
 
     setState("listening", speaker);
-    const result = await listen(lang);
+    // On n'affiche « Je t'écoute » que quand le micro est réellement ouvert : avant, les premiers mots se perdaient.
+    const listenMsg = $("status").textContent;
+    $("status").textContent = "…";
+    const result = await listen(lang, () => {
+      if (id === turnSeq && state === "listening") $("status").textContent = listenMsg;
+    });
     if (id !== turnSeq) return;
 
     if (result.error === "language-not-supported" && lang !== native) {

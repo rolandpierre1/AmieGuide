@@ -223,6 +223,10 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
         var b4 = document.createElement("button"); b4.textContent = "Activer"; b4.style.marginLeft = "8px"; b4.title = "Active son abonnement pendant 30 jours";
         b4.onclick = function () { userAct("activate_sub", u, "Activer l'abonnement de " + u.email + " pendant 30 jours ?", "Abonnement activé pour 30 jours."); };
         ac.appendChild(b1); ac.appendChild(b4); ac.appendChild(b3); ac.appendChild(b2);
+      } else if (u.active && !u.unlimited) {
+        var b5 = document.createElement("button"); b5.textContent = "Retirer l'abonnement"; b5.style.marginLeft = "8px"; b5.title = "Retire un abonnement activé à la main (pas un vrai paiement)";
+        b5.onclick = function () { userAct("deactivate_sub", u, "Retirer l'abonnement activé à la main de " + u.email + " ? Il reviendra à ses questions gratuites.", "Abonnement retiré."); };
+        ac.appendChild(b1); ac.appendChild(b5); ac.appendChild(b3); ac.appendChild(b2);
       } else {
         ac.appendChild(b1); ac.appendChild(b3); ac.appendChild(b2);
       }
@@ -234,7 +238,7 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
     if (!window.confirm(question)) return;
     try { await api({ action: action, id: u.id }); data = await api(); render(); msg($("usrMsg"), okText, true); }
     catch (err) {
-      var t = err.message === "admin_protected" ? "Un compte administrateur ne peut pas être supprimé." : err.message === "stripe_cancel_failed" ? "Impossible d'annuler son abonnement Stripe : le compte n'a PAS été supprimé." : "Action impossible (" + err.message + ").";
+      var t = err.message === "admin_protected" ? "Un compte administrateur ne peut pas être supprimé." : err.message === "paid_sub" ? "C'est un vrai abonnement payé (Stripe ou PayPal) : il doit être annulé chez le fournisseur." : err.message === "stripe_cancel_failed" ? "Impossible d'annuler son abonnement Stripe : le compte n'a PAS été supprimé." : "Action impossible (" + err.message + ").";
       msg($("usrMsg"), t, false);
     }
   }
