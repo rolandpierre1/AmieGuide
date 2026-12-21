@@ -169,6 +169,7 @@
       placeholder: "Ou écris-moi ici…",
       idle: "Touche le cercle pour me parler",
       idleTravel: "Touche le cercle pour dire ta phrase",
+      talkHint: "Pour parler ou pratiquer une autre langue, choisis « Apprendre une langue » en haut.",
       listening: "Je t'écoute…",
       listeningOther: "J'écoute l'autre personne…",
       thinking: "Je réfléchis…",
@@ -318,6 +319,7 @@
       placeholder: "Or type here…",
       idle: "Tap the circle to talk to me",
       idleTravel: "Tap the circle to say your sentence",
+      talkHint: "To speak or practise another language, choose \"Learn a language\" at the top.",
       listening: "I'm listening…",
       listeningOther: "Listening to the other person…",
       thinking: "Thinking…",
@@ -405,7 +407,9 @@
           : next === "idle"
             ? profile && profile.mode === "travel"
               ? t("idleTravel")
-              : t("idle")
+              : profile && profile.mode === "talk"
+                ? t("idle") + " " + t("talkHint")
+                : t("idle")
             : "";
     $("status").textContent = msg;
     if (next !== "listening") $("live").textContent = "";
@@ -1702,6 +1706,7 @@ function wireEye(btnId, inputId) {
     }
     if (!result.text) {
       setState("idle");
+      if (result.heard && profile.mode === "talk") toast(t("talkHint"), 9000);
       quietCount++;
       if (quietCount >= 2) toast(t("standby"));
       else if (settings.continuous && profile.mode !== "travel") startListening(speaker);
