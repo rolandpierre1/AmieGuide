@@ -413,12 +413,12 @@
   }
 
   let toastTimer = 0;
-  function toast(message) {
+  function toast(message, ms) {
     const el = $("toast");
     el.textContent = message;
     el.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (el.hidden = true), 4500);
+    toastTimer = setTimeout(() => (el.hidden = true), ms || 4500);
   }
 
   function addMsg(cls, text, extra) {
@@ -804,6 +804,7 @@
         toast(
           "⚠ Micro: " + why + " · ouvert " + (seen.audio ? "oui" : "non") +
             " · son " + (seen.sound ? "oui" : "non") + " · voix " + (seen.speech ? "oui" : "non"),
+          20000,
         );
       };
       rec.onerror = (e) => {
