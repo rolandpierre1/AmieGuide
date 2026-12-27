@@ -177,6 +177,7 @@ if(!T.fr){sel.hidden=true;instLabel();}else apply(start);
 /* Textes modifiés depuis l'administration (s'il y en a) */
 fetch("/api/config?texts=1").then(function(r){return r.json()}).then(function(d){
   if(d&&typeof d.free_limit==="number"&&d.free_limit!==4){freeN=d.free_limit;apply(cur);}
+  if(d&&d.show_free===false){var n1=document.querySelector('[data-i="note"]'),n2=document.querySelector('[data-i="subc"]');if(n1)n1.hidden=true;if(n2)n2.hidden=true;}
   var o=d&&d.texts;if(!o)return;
   for(var l in o){if(T[l]){for(var k in o[l])T[l][k]=o[l][k];}}
   apply(cur);

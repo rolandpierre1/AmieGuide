@@ -20,7 +20,9 @@ module.exports = async (req, res) => {
       } catch {
         texts = {};
       }
-      return res.status(200).json({ texts, free_limit: await freeLimit() });
+      const sf = await sb("/rest/v1/app_settings?key=eq.show_free&select=value").catch(() => []);
+      const show_free = !(sf && sf[0] && String(sf[0].value) === "0");
+      return res.status(200).json({ texts, free_limit: await freeLimit(), show_free });
     } catch {
       return res.status(200).json({ texts: {} });
     }

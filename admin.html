@@ -75,6 +75,8 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
         <label for="freeInput">Nombre de questions gratuites pour chaque nouveau client</label>
         <div class="grid" style="max-width:320px"><input id="freeInput" type="number" min="0" max="1000" /><button class="primary" id="freeSave">Enregistrer</button></div>
         <p class="msg" id="freeMsg" hidden></p>
+        <label style="display:flex;gap:10px;align-items:center;font-weight:600;margin-top:14px"><input type="checkbox" id="showFree" style="width:auto" /> Afficher les questions gratuites sur la page d'accueil publique</label>
+        <p class="msg" id="sfMsg" hidden></p>
       </div>
       <p class="msg err" id="stripeWarn" hidden>Stripe n'est pas connecté : les abonnements ne seront pas proposés aux clients tant que la clé Stripe n'est pas ajoutée dans Vercel.</p>
     </section>
@@ -186,6 +188,7 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
     $("sFree").textContent = data.free_limit;
     $("freeInput").value = data.free_limit;
     $("showPrice").checked = !!data.show_price;
+    $("showFree").checked = data.show_free !== false;
     $("stripeWarn").hidden = data.stripe;
     var pr = $("planRows"); pr.textContent = "";
     data.plans.forEach(function (p) {
@@ -301,6 +304,10 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border-radius:10p
     } catch (err) { msg($("planMsg"), "Impossible d'enregistrer (" + err.message + ").", false); }
     $("planSave").disabled = false;
   });
+  $("showFree").onchange = async function () {
+    try { await api({ action: "set_show_free", value: $("showFree").checked }); data = await api(); render(); msg($("sfMsg"), "Enregistré.", true); }
+    catch (e) { msg($("sfMsg"), "Erreur : " + e.message, false); }
+  };
   $("showPrice").onchange = async function () {
     try { await api({ action: "set_show_price", value: $("showPrice").checked }); data = await api(); render(); msg($("spMsg"), "Enregistré.", true); }
     catch (err) { msg($("spMsg"), "Impossible d'enregistrer.", false); }

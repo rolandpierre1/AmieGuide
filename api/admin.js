@@ -93,7 +93,7 @@ async function saveTexts(lang, texts) {
 }
 
 async function overview() {
-  const [plans, usage, subs, limit, st, unl, sp] = await Promise.all([
+  const [plans, usage, subs, limit, st, unl, sp, sf] = await Promise.all([
     sb("/rest/v1/plans?select=*&order=sort.asc,price_cents.asc"),
     sb("/rest/v1/usage?select=user_id,email,free_used,created_at&order=created_at.desc&limit=300"),
     sb("/rest/v1/subscriptions?select=user_id,status,plan_name,current_period_end"),
@@ -101,6 +101,7 @@ async function overview() {
     sb("/rest/v1/app_settings?key=eq.site_texts&select=value").catch(() => []),
     unlimitedList(),
     sb("/rest/v1/app_settings?key=eq.show_price&select=value").catch(() => []),
+    sb("/rest/v1/app_settings?key=eq.show_free&select=value").catch(() => []),
   ]);
   let siteTexts = {};
   try {
@@ -127,6 +128,7 @@ async function overview() {
   return {
     free_limit: limit,
     show_price: !!(sp && sp[0] && String(sp[0].value) === "1"),
+    show_free: !(sf && sf[0] && String(sf[0].value) === "0"),
     stripe: !!env("STRIPE_SECRET_KEY"),
     stats: { users: users.length, subscribed: users.filter((u) => u.active || u.unlimited).length, exhausted: users.filter((u) => u.exhausted).length },
     plans: plans || [],
@@ -278,6 +280,14 @@ module.exports = async (req, res) => {
         method: "POST",
         headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
         body: { key: "show_price", value: b.value ? "1" : "0" },
+      });
+      return res.status(200).json({ ok: true });
+    }
+    if (b.action === "set_show_free") {
+      await sb("/rest/v1/app_settings?on_conflict=key", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: { key: "show_free", value: b.value ? "1" : "0" },
       });
       return res.status(200).json({ ok: true });
     }
