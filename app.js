@@ -1407,19 +1407,7 @@
     if ($("auth").open) $("auth").close();
     $("aPass").value = "";
     await loadMe();
-    if (!profile) autoProfileOrWelcome();
-  }
-
-  // Après une connexion sur un appareil neuf : on crée un profil par défaut (langue du navigateur) au lieu de redemander
-  // prénom/langue/niveau. La personne peut tout changer dans les réglages.
-  function autoProfileOrWelcome() {
-    if (!cfg.auth || !me) return openWelcome();
-    const native = defaultNative();
-    profile = { name: "friend", native, target: native === "en-US" ? "es-ES" : "en-US", level: "A2", mode: "talk" };
-    micOnTarget = false;
-    save();
-    refreshChrome();
-    setState("idle");
+    if (!profile) openWelcome();
   }
 
 function wireEye(btnId, inputId) {
@@ -2008,7 +1996,7 @@ $("micLangBtn").addEventListener("click", () => {
       window.history.replaceState(null, "", location.pathname);
       setTimeout(loadMe, 4000); // le temps que Stripe prévienne le serveur
     }
-    if (!profile) autoProfileOrWelcome();
+    if (!profile) openWelcome();
     else handleReminderOpen();
   }
   boot();
