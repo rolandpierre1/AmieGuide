@@ -1407,6 +1407,7 @@
     if ($("auth").open) $("auth").close();
     $("aPass").value = "";
     await loadMe();
+    if (fromSiteLogin && me && me.is_admin) { location.href = "/admin"; return; }
     if (!profile) openWelcome();
   }
 
@@ -1945,9 +1946,11 @@ $("micLangBtn").addEventListener("click", () => {
   renderAll();
   setState("idle");
 
+  let fromSiteLogin = false; // vrai quand la personne est arrivée par le bouton « Se connecter » du site
   async function boot() {
     // Le bouton « Se connecter » du site ouvre /app?connexion=1 : on affiche la connexion (et non la création de compte).
     const wantLogin = new URLSearchParams(location.search).get("connexion") === "1";
+    fromSiteLogin = wantLogin;
     if (new URLSearchParams(location.search).get("app")) window.history.replaceState(null, "", location.pathname);
     try {
       cfg = await (await fetch("/api/config")).json();
@@ -1973,6 +1976,7 @@ $("micLangBtn").addEventListener("click", () => {
     }
     if (!(await getToken())) return openAuth(profile || wantLogin ? "login" : "signup");
     if (!(await loadMe())) return openAuth("login");
+    if (wantLogin && me && me.is_admin) { location.href = "/admin"; return; }
     const qp = new URLSearchParams(location.search);
     if (qp.get("pp") === "1" && qp.get("subscription_id")) {
       // Retour de PayPal : le serveur vérifie l'abonnement chez PayPal puis l'active.
