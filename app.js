@@ -1946,6 +1946,8 @@ $("micLangBtn").addEventListener("click", () => {
   setState("idle");
 
   async function boot() {
+    // Le bouton « Se connecter » du site ouvre /app?connexion=1 : on affiche la connexion (et non la création de compte).
+    const wantLogin = new URLSearchParams(location.search).get("connexion") === "1";
     if (new URLSearchParams(location.search).get("app")) window.history.replaceState(null, "", location.pathname);
     try {
       cfg = await (await fetch("/api/config")).json();
@@ -1969,7 +1971,7 @@ $("micLangBtn").addEventListener("click", () => {
       setSession({ access_token: hash.get("access_token"), refresh_token: hash.get("refresh_token"), expires_in: Number(hash.get("expires_in")) || 3600 });
       window.history.replaceState(null, "", location.pathname);
     }
-    if (!(await getToken())) return openAuth(profile ? "login" : "signup");
+    if (!(await getToken())) return openAuth(profile || wantLogin ? "login" : "signup");
     if (!(await loadMe())) return openAuth("login");
     const qp = new URLSearchParams(location.search);
     if (qp.get("pp") === "1" && qp.get("subscription_id")) {
